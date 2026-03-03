@@ -1,0 +1,3139 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+   SatNOGS-COMMS MCU software
+
+   Copyright (C) 2024, Libre Space Foundation <http://libre.space>
+
+   This program is free software: you can redistribute it and/or modify
+   it under the terms of the GNU General Public License as published by
+   the Free Software Foundation, either version 3 of the License, or
+   (at your option) any later version.
+
+   This program is distributed in the hope that it will be useful,
+   but WITHOUT ANY WARRANTY; without even the implied warranty of
+   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+   GNU General Public License for more details.
+
+   You should have received a copy of the GNU General Public License
+   along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+   SPDX-License-Identifier: GNU General Public License v3.0 or later
+ -->
+<SpaceSystem name="SatNOGS-COMMS" xmlns="http://www.omg.org/spec/XTCE/20180204"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://www.omg.org/spec/XTCE/20180204 https://www.omg.org/spec/XTCE/20180204/SpaceSystem.xsd">
+	<!-- Telemetry -->
+	<TelemetryMetaData>
+		<!-- Parameter Data Types -->
+		<ParameterTypeSet>
+
+			<!-- Data Types -->
+			<BooleanParameterType name="bool_t">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="1" />
+			</BooleanParameterType>
+
+			<IntegerParameterType name="uint8_t" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+			</IntegerParameterType>
+
+			<IntegerParameterType name="uint16_t" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="16" />
+			</IntegerParameterType>
+
+			<IntegerParameterType name="uint32_t" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="32" />
+			</IntegerParameterType>
+
+			<IntegerParameterType name="uint64_t" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="64" />
+			</IntegerParameterType>
+
+			<IntegerParameterType name="int32_t" signed="true">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="32" />
+			</IntegerParameterType>
+
+			<FloatParameterType name="float_t" sizeInBits="32">
+				<UnitSet />
+				<FloatDataEncoding sizeInBits="32"
+					byteOrder="mostSignificantByteFirst" encoding="IEEE754_1985" />
+			</FloatParameterType>
+
+			<StringParameterType name="exception_t">
+				<StringDataEncoding encoding="UTF-8">
+					<Variable maxSizeInBits="2048"> <!-- Maximum buffer size: 256 bytes -->
+						<DynamicValue>
+							<ParameterInstanceRef parameterRef="_yamcs_ignore" />
+						</DynamicValue>
+						<TerminationChar>00</TerminationChar>
+					</Variable>
+				</StringDataEncoding>
+			</StringParameterType>
+
+			<StringParameterType name="firmware_filename_t">
+				<StringDataEncoding encoding="UTF-8">
+					<Variable maxSizeInBits="512">
+						<DynamicValue>
+							<ParameterInstanceRef parameterRef="_yamcs_ignore" />
+						</DynamicValue>
+						<TerminationChar>00</TerminationChar>
+					</Variable>
+				</StringDataEncoding>
+			</StringParameterType>
+
+			<StringParameterType name="string2048_t">
+				<StringDataEncoding encoding="UTF-8">
+					<Variable maxSizeInBits="2048"> <!-- Maximum buffer size: 256 bytes -->
+						<DynamicValue>
+							<ParameterInstanceRef parameterRef="_yamcs_ignore" />
+						</DynamicValue>
+						<TerminationChar>00</TerminationChar>
+					</Variable>
+				</StringDataEncoding>
+			</StringParameterType>
+
+			<BinaryParameterType name="storage_binary_read_t">
+				<BinaryDataEncoding bitOrder="mostSignificantBitFirst">
+					<SizeInBits>
+						<DynamicValue>
+							<ParameterInstanceRef parameterRef="storage_read_size" />
+							<LinearAdjustment slope="8" />
+						</DynamicValue>
+					</SizeInBits>
+				</BinaryDataEncoding>
+			</BinaryParameterType>
+
+			<StringParameterType name="githash">
+				<StringDataEncoding encoding="UTF-8">
+					<SizeInBits>
+						<Fixed>
+							<!-- Lets be ready for the SHA-256 -->
+							<FixedValue>256</FixedValue>
+						</Fixed>
+						<TerminationChar>00</TerminationChar>
+					</SizeInBits>
+				</StringDataEncoding>
+			</StringParameterType>
+
+
+			<!-- USLP Header Definition -->
+			<AggregateParameterType name="uslp_primary_header_type">
+				<MemberList>
+					<Member name="version" typeRef="uslp_version_type" />
+					<Member name="spacecraftid" typeRef="uslp_spacecraftid_type" />
+					<Member name="source_destination_flag" typeRef="uslp_source_destination_type" />
+					<Member name="vcid" typeRef="uslp_vcid_type" />
+					<Member name="mapid" typeRef="uslp_mapid_type" />
+					<Member name="end_of_frame_header_flag" typeRef="uslp_end_of_frame_header_flag_type" />
+					<Member name="frame_len" typeRef="uslp_frame_len_type" />
+					<Member name="bypass_seq_control_flag" typeRef="uslp_bypass_seq_control_flag_type" />
+					<Member name="protocol_command_flag" typeRef="uslp_protocol_command_flag_type" />
+					<Member name="spare" typeRef="uslp_spare_type" />
+					<Member name="ocf_flag" typeRef="uslp_ocf_flag_type" />
+					<Member name="vc_frame_count_len" typeRef="uslp_vc_frame_count_len_type" />
+					<!-- <Member name="vc_frame_count" typeRef="uslp_vc_frame_count_type" /> -->
+				</MemberList>
+			</AggregateParameterType>
+
+			<IntegerParameterType name="uslp_version_type" signed="false">
+				<IntegerDataEncoding sizeInBits="4" encoding="unsigned"/>
+			</IntegerParameterType>
+
+			<IntegerParameterType name="uslp_spacecraftid_type" signed="false">
+				<IntegerDataEncoding sizeInBits="16" encoding="unsigned"/>
+			</IntegerParameterType>
+
+			<BooleanParameterType name="uslp_source_destination_type" zeroStringValue="SOURCE" oneStringValue="DESTINATION" >
+				<IntegerDataEncoding sizeInBits="1" />
+			</BooleanParameterType>
+
+
+			<IntegerParameterType name="uslp_vcid_type" signed="false">
+				<IntegerDataEncoding sizeInBits="6" />
+			</IntegerParameterType>
+
+			<IntegerParameterType name="uslp_mapid_type" signed="false">
+				<IntegerDataEncoding sizeInBits="4" />
+			</IntegerParameterType>
+
+			<BooleanParameterType name="uslp_end_of_frame_header_flag_type">
+				<IntegerDataEncoding sizeInBits="1" />
+			</BooleanParameterType>
+			<!--
+			<IntegerParameterType name="uslp_end_of_frame_header_flag_type">
+				<IntegerDataEncoding sizeInBits="1" >
+					<DefaultCalibrator>
+						<MathOperationCalibrator>
+							<ValueOperand>1</ValueOperand>
+							<ThisParameterOperand/>
+							<Operator>-</Operator>
+							<ValueOperand>7</ValueOperand>
+							<Operator>*</Operator>
+							<ValueOperand>6</ValueOperand>
+							<Operator>+</Operator>
+						</MathOperationCalibrator>
+					</DefaultCalibrator>
+				</IntegerDataEncoding >
+			</IntegerParameterType>
+			-->
+			<IntegerParameterType name="uslp_frame_len_type" signed="false">
+				<IntegerDataEncoding sizeInBits="16" />
+			</IntegerParameterType>
+
+			<BooleanParameterType name="uslp_bypass_seq_control_flag_type" zeroStringValue="Sequence-Controlled QoS" oneStringValue="Expedited QoS" >
+				<IntegerDataEncoding sizeInBits="1" />
+			</BooleanParameterType>
+
+			<BooleanParameterType name="uslp_protocol_command_flag_type" zeroStringValue="User data" oneStringValue="Protocol control data">
+				<IntegerDataEncoding sizeInBits="1" />
+			</BooleanParameterType>
+
+			<IntegerParameterType name="uslp_spare_type" >
+				<IntegerDataEncoding sizeInBits="2" />
+			</IntegerParameterType>
+
+			<BooleanParameterType name="uslp_ocf_flag_type">
+				<IntegerDataEncoding sizeInBits="1"/>
+			</BooleanParameterType>
+
+			<IntegerParameterType name="uslp_vc_frame_count_len_type" signed="false">
+				<IntegerDataEncoding sizeInBits="3"/>
+			</IntegerParameterType>
+			<!--
+			<BinaryParameterType name="uslp_vc_frame_count_type">
+				<BinaryDataEncoding>
+					<SizeInBits>
+						<DynamicValue>
+							<ParameterInstanceRef parameterRef="uslp_primary_header/vc_frame_count_len" />
+							<LinearAdjustment slope="8" />
+						</DynamicValue>
+					</SizeInBits>
+				</BinaryDataEncoding>
+			</BinaryParameterType>
+			-->
+
+			<!-- TFDF Header Definition -->
+			<AggregateParameterType name="tfdf_header_type">
+				<MemberList>
+					<Member name="tfdz_construction_rules_type" typeRef="tfdz_construction_rules" />
+					<Member name="upid_type" typeRef="upid" />
+					<!-- <Member name="first_header_last_valid_octet_ptr_type" typeRef="first_header_last_valid_octet_ptr" /> -->
+				</MemberList>
+			</AggregateParameterType>
+
+			<BinaryParameterType name="tfdz_construction_rules">
+				<BinaryDataEncoding>
+					<SizeInBits>
+						<FixedValue>3</FixedValue>
+					</SizeInBits>
+				</BinaryDataEncoding>
+			</BinaryParameterType>
+
+			<BinaryParameterType name="upid">
+				<BinaryDataEncoding>
+					<SizeInBits>
+						<FixedValue>5</FixedValue>
+					</SizeInBits>
+				</BinaryDataEncoding>
+			</BinaryParameterType>
+			<!--
+			<BinaryParameterType name="tfdz_construction_rules">
+				<BinaryDataEncoding>
+					<SizeInBits>
+						<FixedValue>3</FixedValue>
+					</SizeInBits>
+				</BinaryDataEncoding>
+			</BinaryParameterType>
+			
+			<BinaryParameterType name="upid">
+				<BinaryDataEncoding>
+					<SizeInBits>
+						<FixedValue>5</FixedValue>
+					</SizeInBits>
+				</BinaryDataEncoding>
+			</BinaryParameterType>
+			-->
+
+
+			<!-- CCSDS TM Header Definition -->
+			<AggregateParameterType name="ccsds_packet_id_type">
+				<MemberList>
+					<Member name="version" typeRef="ccsds_version_type" />
+					<Member name="type" typeRef="ccsds_type_type" />
+					<Member name="sec_hdr_flag" typeRef="ccsds_sec_hdr_flag_type" />
+					<Member name="apid" typeRef="ccsds_apid_type" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<IntegerParameterType name="ccsds_version_type" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="3" />
+			</IntegerParameterType>
+
+			<BooleanParameterType name="ccsds_type_type" zeroStringValue="tm" oneStringValue="tc">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="1" />
+			</BooleanParameterType>
+
+			<BooleanParameterType name="ccsds_sec_hdr_flag_type" zeroStringValue="not_present"
+				oneStringValue="present">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="1" />
+			</BooleanParameterType>
+
+			<IntegerParameterType name="ccsds_apid_type" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="11" />
+			</IntegerParameterType>
+
+			<AggregateParameterType name="ccsds_packet_sequence_type">
+				<MemberList>
+					<Member name="group_flags" typeRef="ccsds_group_flags_type" />
+					<Member name="count" typeRef="ccsds_source_sequence_count_type" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<EnumeratedParameterType name="ccsds_group_flags_type">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="2" />
+				<EnumerationList>
+					<Enumeration value="0" label="continuation" />
+					<Enumeration value="1" label="first" />
+					<Enumeration value="2" label="last" />
+					<Enumeration value="3" label="standalone" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<IntegerParameterType name="ccsds_source_sequence_count_type" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="14" />
+			</IntegerParameterType>
+
+			<IntegerParameterType name="ccsds_packet_length_type" signed="false" initialValue="0">
+				<UnitSet>
+					<Unit description="size">octets</Unit>
+				</UnitSet>
+				<IntegerDataEncoding sizeInBits="16" />
+			</IntegerParameterType>
+
+			<!-- Custom Enumerated Types -->
+			<EnumeratedParameterType name="response_code">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<EnumerationList>
+					<Enumeration label="OK" value="0" />
+					<Enumeration label="OTA_SESSION_ACTIVE" value="1" />
+					<Enumeration label="INVALID_DATA" value="2" />
+					<Enumeration label="INVALID_HASH" value="3" />
+					<Enumeration label="INVALID_CTX" value="4" />
+					<Enumeration label="IMAGE_TOO_BIG" value="5" />
+					<Enumeration label="INVALID_SEQ_NUMBER" value="6" />
+					<Enumeration label="FLASH_FAILURE" value="7" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<EnumeratedParameterType name="error">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<EnumerationList>
+					<Enumeration label="NO_ERROR" value="0" />
+					<Enumeration label="UNKNOWN_TEST" value="1" />
+					<Enumeration label="INVALID_TEST_PARAM" value="2" />
+					<Enumeration label="INVALID_CMD" value="3" />
+					<Enumeration label="EXEC_FAIL" value="4" />
+					<Enumeration label="TEST_DISABLED" value="5" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<EnumeratedParameterType name="gnss_fix_status">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<EnumerationList>
+					<Enumeration label="GNSS_FIX_STATUS_NO_FIX" value="0" />
+					<Enumeration label="GNSS_FIX_STATUS_GNSS_FIX" value="1" />
+					<Enumeration label="GNSS_FIX_STATUS_DGNSS_FIX" value="2" />
+					<Enumeration label="GNSS_FIX_STATUS_ESTIMATED_FIX" value="3" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<EnumeratedParameterType name="gnss_fix_quality">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<EnumerationList>
+					<Enumeration label="GNSS_FIX_QUALITY_INVALID" value="0" />
+					<Enumeration label="GNSS_FIX_QUALITY_GNSS_SPS" value="1" />
+					<Enumeration label="GNSS_FIX_QUALITY_DGNSS" value="2" />
+					<Enumeration label="GNSS_FIX_QUALITY_GNSS_PPS" value="3" />
+					<Enumeration label="GNSS_FIX_QUALITY_RTK" value="4" />
+					<Enumeration label="GNSS_FIX_QUALITY_FLOAT_RTK" value="5" />
+					<Enumeration label="GNSS_FIX_QUALITY_ESTIMATED" value="6" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<EnumeratedParameterType name="radio_dir">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="1" />
+				<EnumerationList>
+					<Enumeration label="RX" value="0" />
+					<Enumeration label="TX" value="1" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<EnumeratedParameterType name="radio_fsm_state">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="2" />
+				<EnumerationList>
+					<Enumeration label="DISABLED" value="0" />
+					<Enumeration label="TX" value="1" />
+					<Enumeration label="RX" value="2" />
+					<Enumeration label="IDLE" value="3" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<EnumeratedParameterType name="agc_mode">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="1" />
+				<EnumerationList>
+					<Enumeration label="AUTO" value="0" />
+					<Enumeration label="MANUAL" value="1" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<EnumeratedParameterType name="at86rf215_agc_avgs_t"
+				shortDescription="AT86RF215 AGC Average Time in Number of Samples">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="2" />
+				<EnumerationList>
+					<Enumeration value="0" label="8 Samples" />
+					<Enumeration value="1" label="16 Samples" />
+					<Enumeration value="2" label="32 Samples" />
+					<Enumeration value="3" label="64 Samples" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<EnumeratedParameterType name="at86rf215_agc_tgt_t"
+				shortDescription="AT86RF215 AGC target level">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="3" />
+				<EnumerationList>
+					<Enumeration value="0" label="-21 dB" />
+					<Enumeration value="1" label="-24 dB" />
+					<Enumeration value="2" label="-27 dB" />
+					<Enumeration value="3" label="-30 dB" />
+					<Enumeration value="4" label="-33 dB" />
+					<Enumeration value="5" label="-36 dB" />
+					<Enumeration value="6" label="-39 dB" />
+					<Enumeration value="7" label="-42 dB" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<EnumeratedParameterType name="at86rf215_agc_source"
+				shortDescription="AT86RF215 AGC input source">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="1" />
+				<EnumerationList>
+					<Enumeration label="FILTERED" value="0" />
+					<Enumeration label="UNFILTERED" value="1" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<AggregateParameterType name="gain_modes">
+				<MemberList>
+					<Member name="gain0_mode" typeRef="agc_mode" />
+					<Member name="gain1_mode" typeRef="agc_mode" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="agc1_config">
+				<MemberList>
+					<Member name="avg" typeRef="at86rf215_agc_avgs_t" />
+					<Member name="input" typeRef="at86rf215_agc_source" />
+					<Member name="target" typeRef="at86rf215_agc_tgt_t" />
+				</MemberList>
+			</AggregateParameterType>
+
+
+			<AggregateParameterType name="gain_config">
+				<MemberList>
+					<Member name="mode" typeRef="gain_modes" />
+					<Member name="agc0_target" typeRef="float_t"
+						shortDescription="AGC target level of the RFFE" />
+					<Member name="gain0" typeRef="float_t" shortDescription="Fixed gain of the RFFE" />
+					<Member name="agc1" typeRef="agc1_config"
+						shortDescription="AGC configuration of the AT86RF215" />
+					<Member name="gain1" typeRef="float_t"
+						shortDescription="Fixed gain of the AT86RF215" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<EnumeratedParameterType name="filter_type">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="1" />
+				<EnumerationList>
+					<Enumeration label="WIDE" value="0" />
+					<Enumeration label="NARROW" value="1" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<EnumeratedParameterType name="modulation">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="3" />
+				<EnumerationList>
+					<Enumeration label="FSK" value="0" />
+					<Enumeration label="4-FSK" value="1" />
+					<Enumeration label="QPSK" value="2" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<EnumeratedParameterType name="at86rf215_fsk_srate_t"
+				shortDescription="AT86RF215 FSK Symbol Rate">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="3" />
+				<EnumerationList>
+					<Enumeration value="0" label="50 KSPS" />
+					<Enumeration value="1" label="100 KSPS" />
+					<Enumeration value="2" label="150 KSPS" />
+					<Enumeration value="3" label="200 KSPS" />
+					<Enumeration value="4" label="300 KSPS" />
+					<Enumeration value="5" label="400 KSPS" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<AggregateParameterType name="tx_fsk_config">
+				<MemberList>
+					<Member name="rate" typeRef="at86rf215_fsk_srate_t" />
+					<Member name="mod_index" typeRef="float_t" shortDescription="Modulation Index" />
+					<Member name="shaping" typeRef="float_t"
+						shortDescription="FSK 3-dB bandwidth of the shaping filter (0.5 - 2.0)" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="rx_fsk_config">
+				<MemberList>
+					<Member name="rate" typeRef="at86rf215_fsk_srate_t" />
+					<Member name="mod_index" typeRef="float_t" shortDescription="Modulation Index" />
+				</MemberList>
+			</AggregateParameterType>
+
+
+			<EnumeratedParameterType name="radio_iface">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="1" />
+				<EnumerationList>
+					<Enumeration label="UHF" value="0" />
+					<Enumeration label="SBAND" value="1" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<EnumeratedParameterType name="blinfo_mode">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<EnumerationList>
+					<Enumeration label="MCUBOOT_MODE_SINGLE_SLOT" value="0" />
+					<Enumeration label="MCUBOOT_MODE_SWAP_USING_SCRATCH" value="1" />
+					<Enumeration label="MCUBOOT_MODE_UPGRADE_ONLY" value="2" />
+					<Enumeration label="MCUBOOT_MODE_SWAP_USING_MOVE" value="3" />
+					<Enumeration label="MCUBOOT_MODE_DIRECT_XIP" value="4" />
+					<Enumeration label="MCUBOOT_MODE_DIRECT_XIP_WITH_REVERT" value="5" />
+					<Enumeration label="MCUBOOT_MODE_RAM_LOAD" value="6" />
+					<Enumeration label="MCUBOOT_MODE_FIRMWARE_LOADER" value="7" />
+					<Enumeration label="MCUBOOT_MODE_SINGLE_SLOT_RAM_LOAD" value="8" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<EnumeratedParameterType name="pll_clk_src">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="1" />
+				<EnumerationList>
+					<Enumeration label="INTERNAL" value="0" />
+					<Enumeration label="EXTERNAL" value="1" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+
+			<EnumeratedParameterType name="blinfo_signature_type">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<EnumerationList>
+					<Enumeration label="MCUBOOT_SIGNATURE_TYPE_NONE" value="0" />
+					<Enumeration label="MCUBOOT_SIGNATURE_TYPE_RSA" value="1" />
+					<Enumeration label="MCUBOOT_SIGNATURE_TYPE_ECDSA_P256" value="2" />
+					<Enumeration label="MCUBOOT_SIGNATURE_TYPE_ED25519" value="3" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<EnumeratedParameterType name="blinfo_recovery">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<EnumerationList>
+					<Enumeration label="MCUBOOT_RECOVERY_MODE_NONE" value="0" />
+					<Enumeration label="MCUBOOT_RECOVERY_MODE_SERIAL_RECOVERY" value="1" />
+					<Enumeration label="MCUBOOT_RECOVERY_MODE_DFU" value="2" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<EnumeratedParameterType name="storage_direction">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="1" />
+				<EnumerationList>
+					<Enumeration label="MCU" value="0" />
+					<Enumeration label="FPGA" value="1" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<EnumeratedParameterType name="fpga_boot_mode">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="2" />
+				<EnumerationList>
+					<Enumeration label="JTAG" value="0" />
+					<Enumeration label="NAND" value="1" />
+					<Enumeration label="QSPI" value="2" />
+					<Enumeration label="EMMC" value="3" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<!-- Custom Binary Types -->
+			<BinaryParameterType name="ping_payload_type" shortDescription="32-byte value">
+				<UnitSet />
+				<BinaryDataEncoding>
+					<SizeInBits>
+						<FixedValue>256</FixedValue>
+					</SizeInBits>
+				</BinaryDataEncoding>
+			</BinaryParameterType>
+
+			<!-- Custom Aggregate Types -->
+
+			<EnumeratedParameterType name="time_src_t">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<EnumerationList>
+					<Enumeration label="GNSS_ASSISTED_RTC" value="0" />
+					<Enumeration label="GNSS_ONLY" value="1" />
+					<Enumeration label="UPTIME" value="2" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<AggregateParameterType name="time_t">
+				<MemberList>
+					<Member name="time_src" typeRef="time_src_t" />
+					<Member name="time_ms" typeRef="uint64_t" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="gnss_nav">
+				<MemberList>
+					<Member name="latitude" typeRef="float_t" />
+					<Member name="longtitude" typeRef="float_t" />
+					<Member name="bearing" typeRef="float_t" />
+					<Member name="speed" typeRef="float_t" />
+					<Member name="altitude" typeRef="float_t" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="gnss_info">
+				<MemberList>
+					<Member name="satellites_cnt" typeRef="uint32_t" />
+					<Member name="hdop" typeRef="uint32_t" />
+					<Member name="fix_status" typeRef="gnss_fix_status" />
+					<Member name="fix_quality" typeRef="gnss_fix_quality" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<IntegerParameterType name="second" sizeInBits="8" signed="false"
+				shortDescription="Seconds. [0-60] (1 leap second)">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<ValidRange minInclusive="0" maxInclusive="60" />
+			</IntegerParameterType>
+
+			<IntegerParameterType name="minute" sizeInBits="8" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<ValidRange minInclusive="0" maxInclusive="59" />
+			</IntegerParameterType>
+
+			<IntegerParameterType name="hour" sizeInBits="8" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<ValidRange minInclusive="0" maxInclusive="23" />
+			</IntegerParameterType>
+
+			<IntegerParameterType name="day" sizeInBits="8" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<ValidRange minInclusive="1" maxInclusive="31" />
+			</IntegerParameterType>
+
+			<IntegerParameterType name="month" sizeInBits="8" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<ValidRange minInclusive="0" maxInclusive="11" />
+			</IntegerParameterType>
+
+			<IntegerParameterType name="year" sizeInBits="16" signed="false"
+				shortDescription="Year	- 1900">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="16" />
+			</IntegerParameterType>
+
+			<IntegerParameterType name="day_of_week" sizeInBits="8" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<ValidRange minInclusive="0" maxInclusive="6" />
+			</IntegerParameterType>
+
+			<IntegerParameterType name="day_in_year" sizeInBits="8" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<ValidRange minInclusive="0" maxInclusive="365" />
+			</IntegerParameterType>
+
+			<EnumeratedParameterType name="dts_t">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<EnumerationList>
+					<Enumeration label="UNKNOWN" value="-1" />
+					<Enumeration label="NO_DTS" value="0" />
+					<Enumeration label="SUMMER_TIME" value="1" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<AggregateParameterType name="gnss_utc">
+				<MemberList>
+					<Member name="hour" typeRef="uint32_t" />
+					<Member name="minute" typeRef="uint32_t" />
+					<Member name="millisecond" typeRef="uint32_t" />
+					<Member name="month_day" typeRef="uint32_t" />
+					<Member name="month" typeRef="uint32_t" />
+					<Member name="century_year" typeRef="uint32_t" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="tm_time_t"
+				shortDescription="Canonical ISO C “broken-down time” structure">
+				<MemberList>
+					<Member name="tm_sec" typeRef="second" />
+					<Member name="tm_min" typeRef="minute" />
+					<Member name="tm_hour" typeRef="hour" />
+					<Member name="tm_mday" typeRef="day" />
+					<Member name="tm_mon" typeRef="month" />
+					<Member name="tm_year" typeRef="year" />
+					<Member name="tm_wday" typeRef="day_of_week" />
+					<Member name="tm_yday" typeRef="day_in_year" />
+					<Member name="tm_isdst" typeRef="dts_t" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="gnss">
+				<MemberList>
+					<Member name="gnss_info" typeRef="gnss_info" />
+					<Member name="gnss_utc" typeRef="gnss_utc" />
+					<Member name="gnss_nav" typeRef="gnss_nav" />
+					<Member name="last_gnss_update_uptime" typeRef="uint64_t"
+						shortDescription="The uptime timestamp of the last received NMEA message with GPS Fix" />
+					<Member name="last_nmea_update_uptime" typeRef="uint64_t"
+						shortDescription="The uptime timestamp of the last received NMEA message (with or without GPS Fix). Can be used to debug GNSS issues" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="ota_tlm">
+				<MemberList>
+					<Member name="code" typeRef="response_code" />
+					<Member name="ota_ctx" typeRef="uint32_t" />
+					<Member name="ack_number" typeRef="uint32_t" />
+					<Member name="error_code" typeRef="int32_t" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="version">
+				<MemberList>
+					<Member name="major" typeRef="uint32_t" />
+					<Member name="minor" typeRef="uint32_t" />
+					<Member name="patch" typeRef="uint32_t" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="version_extended">
+				<LongDescription>Software version information with Git hash</LongDescription>
+				<MemberList>
+					<Member name="major" typeRef="uint32_t" />
+					<Member name="minor" typeRef="uint32_t" />
+					<Member name="patch" typeRef="uint32_t" />
+					<Member name="git-hash" typeRef="githash" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="slot_info">
+				<MemberList>
+					<Member name="size" typeRef="uint32_t" />
+					<Member name="version" typeRef="version" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="power">
+				<MemberList>
+					<Member name="rf_5v_en" typeRef="bool_t" />
+					<Member name="fpga_en" typeRef="bool_t" />
+					<Member name="can1_en" typeRef="bool_t" />
+					<Member name="can1_low_pwr" typeRef="bool_t" />
+					<Member name="can2_en" typeRef="bool_t" />
+					<Member name="can2_low_pwr" typeRef="bool_t" />
+					<Member name="uhf_en" typeRef="bool_t" />
+					<Member name="sband_en" typeRef="bool_t" />
+					<Member name="vin" typeRef="float_t" />
+					<Member name="iin" typeRef="float_t" />
+					<Member name="fpga_current" typeRef="float_t" />
+					<Member name="d_3v3_current" typeRef="float_t" />
+					<Member name="rf_5v_current" typeRef="float_t" />
+					<Member name="emc1702_power" typeRef="float_t" />
+					<Member name="efuses_power" typeRef="float_t" />
+					<Member name="vbat" typeRef="float_t" />
+					<Member name="rf_5v_pgood" typeRef="bool_t" />
+					<Member name="fpga_pgood" typeRef="bool_t" />
+					<Member name="uhf_pgood" typeRef="bool_t" />
+					<Member name="sband_pgood" typeRef="bool_t" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="temperature">
+				<MemberList>
+					<Member name="pcb" typeRef="float_t" />
+					<Member name="uhf_pa" typeRef="float_t" />
+					<Member name="sband_pa" typeRef="float_t" />
+					<Member name="uhf_alert" typeRef="bool_t" />
+					<Member name="sband_alert" typeRef="bool_t" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="radio_stats">
+				<MemberList>
+					<Member name="tx_frames" typeRef="uint32_t" />
+					<Member name="tx_frames_fail" typeRef="uint32_t" />
+					<Member name="tx_frames_drop" typeRef="uint32_t" />
+					<Member name="rx_frames" typeRef="uint32_t" />
+					<Member name="rx_frames_inval" typeRef="uint32_t" />
+					<Member name="rx_frames_drop" typeRef="uint32_t" />
+					<Member name="last_rx_ts" typeRef="uint64_t" />
+					<Member name="last_rssi" typeRef="float_t" />
+					<Member name="last_valid_rx_ts" typeRef="uint64_t" />
+					<Member name="last_valid_rssi" typeRef="float_t" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="radio_uhf">
+				<MemberList>
+					<Member name="enabled" typeRef="bool_t" />
+					<Member name="dir" typeRef="radio_dir" />
+					<Member name="state" typeRef="radio_fsm_state" />
+					<Member name="filter" typeRef="filter_type" />
+					<Member name="tx_freq" typeRef="uint32_t" />
+					<Member name="rx_freq" typeRef="uint32_t" />
+					<Member name="stats" typeRef="radio_stats" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="radio_sband">
+				<MemberList>
+					<Member name="enabled" typeRef="bool_t" />
+					<Member name="dir" typeRef="radio_dir" />
+					<Member name="state" typeRef="radio_fsm_state" />
+					<Member name="mixer_lock" typeRef="bool_t" />
+					<Member name="filter" typeRef="filter_type" />
+					<Member name="tx_freq" typeRef="uint32_t" />
+					<Member name="rx_freq" typeRef="uint32_t" />
+					<Member name="stats" typeRef="radio_stats" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="sensors">
+				<MemberList>
+					<Member name="temp" typeRef="temperature" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="rffe_params">
+				<MemberList>
+					<Member name="rx_range_min" typeRef="uint32_t" />
+					<Member name="rx_range_max" typeRef="uint32_t" />
+					<Member name="tx_range_min" typeRef="uint32_t" />
+					<Member name="tx_range_max" typeRef="uint32_t" />
+					<Member name="agc0_range_min" typeRef="float_t" />
+					<Member name="agc0_range_max" typeRef="float_t" />
+					<Member name="gain0_range_min" typeRef="float_t" />
+					<Member name="gain0_range_max" typeRef="float_t" />
+					<Member name="agc0_calib_slope" typeRef="float_t" />
+					<Member name="agc0_calib_intrcpt" typeRef="float_t" />
+					<Member name="gain0_calib_slope" typeRef="float_t" />
+					<Member name="gain0_calib_intrcpt" typeRef="float_t" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="settings_radio_params">
+				<MemberList>
+					<Member name="tx_freq" typeRef="uint32_t" />
+					<Member name="rx_freq" typeRef="uint32_t" />
+					<Member name="tx_en" typeRef="bool_t" />
+					<Member name="tx_gain" typeRef="float_t" />
+					<Member name="rffe_params" typeRef="rffe_params" />
+					<Member name="filter" typeRef="filter_type" />
+					<Member name="gain" typeRef="gain_config" />
+					<Member name="tx_modulation" typeRef="modulation" />
+					<Member name="rx_modulation" typeRef="modulation" />
+					<Member name="tx_fsk_conf" typeRef="tx_fsk_config" />
+					<Member name="rx_fsk_conf" typeRef="rx_fsk_config" />
+					<Member name="radio_en" typeRef="bool_t" />
+					<Member name="trx_turnaround_time_ms" typeRef="uint32_t" />
+					<Member name="rx_on_secs" typeRef="uint32_t"
+						shortDescription="RX ON time in seconds" />
+					<Member name="rx_off_secs" typeRef="uint32_t"
+						shortDescription="RX OFF time in seconds" />
+					<Member name="tx_wait_ms" typeRef="uint32_t" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="thermal_monitor_params_t">
+				<MemberList>
+					<Member typeRef="float_t" name="uhf_shutdown_temperature"></Member>
+					<Member typeRef="float_t" name="uhf_enable_temperature"></Member>
+					<Member typeRef="float_t" name="sband_shutdown_temperature"></Member>
+					<Member typeRef="float_t" name="sband_enable_temperature"></Member>
+					<Member typeRef="float_t" name="pcb_shutdown_temperature"></Member>
+					<Member typeRef="float_t" name="pcb_enable_temperature"></Member>
+					<Member typeRef="float_t" name="min_valid_temperature"></Member>
+					<Member typeRef="float_t" name="max_valid_temperature"></Member>
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="thermal_monitor_sensors_state_t">
+				<MemberList>
+					<Member typeRef="bool_t" name="uhf_triggered"></Member>
+					<Member typeRef="bool_t" name="sband_triggered"></Member>
+					<Member typeRef="bool_t" name="uhf_sensor_valid"></Member>
+					<Member typeRef="bool_t" name="sband_sensor_valid"></Member>
+					<Member typeRef="bool_t" name="pcb_sensor_valid"></Member>
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="rst_reason_type">
+				<MemberList>
+					<Member name="RESET_TEMPERATURE" typeRef="bool_t"
+						shortDescription="Temperature reset" />
+					<Member name="RESET_USER" typeRef="bool_t" shortDescription="User reset" />
+					<Member name="RESET_HARDWARE" typeRef="bool_t" shortDescription="Hardware reset" />
+					<Member name="RESET_CLOCK" typeRef="bool_t"
+						shortDescription="Reset caused by a clock error" />
+					<Member name="RESET_PLL" typeRef="bool_t"
+						shortDescription="Reset caused by a PLL error" />
+					<Member name="RESET_PARITY" typeRef="bool_t"
+						shortDescription="Reset caused by a parity error" />
+					<Member name="RESET_CPU_LOCKUP" typeRef="bool_t"
+						shortDescription="Reset caused by CPU lock-up detection" />
+					<Member name="RESET_LOW_POWER_WAKE" typeRef="bool_t"
+						shortDescription="Waking up from low power mode" />
+					<Member name="RESET_SECURITY" typeRef="bool_t"
+						shortDescription="Reset caused by a security violation" />
+					<Member name="RESET_DEBUG" typeRef="bool_t"
+						shortDescription="Reset caused by a debug event" />
+					<Member name="RESET_WATCHDOG" typeRef="bool_t"
+						shortDescription="Reset caused by watchdog timer expiration" />
+					<Member name="RESET_POR" typeRef="bool_t"
+						shortDescription="Power-on reset (POR)" />
+					<Member name="RESET_BROWNOUT" typeRef="bool_t"
+						shortDescription="Brownout reset (drop in voltage) below 2.8V" />
+					<Member name="RESET_SOFTWARE" typeRef="bool_t" shortDescription="Software reset" />
+					<Member name="RESET_PIN" typeRef="bool_t"
+						shortDescription="Reset caused by external pin" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<EnumeratedParameterType name="storage_file_type">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="1" />
+				<EnumerationList>
+					<Enumeration value="0" label="FILE" />
+					<Enumeration value="1" label="DIR" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<AggregateParameterType name="storage_file_stats">
+				<MemberList>
+					<Member name="filename" typeRef="string2048_t" />
+					<Member name="size" typeRef="uint32_t" />
+					<Member name="type" typeRef="storage_file_type" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<AggregateParameterType name="ring_buffer_log">
+				<MemberList>
+					<Member name="timestamp" typeRef="time_t" />
+					<Member name="log" typeRef="string2048_t" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<EnumeratedParameterType name="ota_status_t"
+				shortDescription="OTA status">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<EnumerationList>
+					<Enumeration value="0" label="OK" />
+					<Enumeration value="1" label="INVALID_SEQ" />
+					<Enumeration value="2" label="INVALID_SESSION" />
+					<Enumeration value="3" label="INVALID_DST" />
+					<Enumeration value="4" label="INVALID_SLOT" />
+					<Enumeration value="5" label="INVALID_HASH" />
+					<Enumeration value="6" label="INVALID_SIZE" />
+					<Enumeration value="7" label="INVALID_STATE" />
+					<Enumeration value="8" label="INVALID_DATA" />
+					<Enumeration value="9" label="NO_SESSIONS_LEFT" />
+					<Enumeration value="10" label="FIN_OPERATION_PENDING" />
+					<Enumeration value="11" label="INTERNAL_ERROR" />
+					<Enumeration value="12" label="CURRENT_IMG_NOT_CONFIRMED" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+			<EnumeratedParameterType name="ota_subsys_t">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<EnumerationList>
+					<Enumeration label="MCU Slot 0" value="0" />
+					<Enumeration label="MCU Slot 1" value="1" />
+					<Enumeration label="FPGA WIC" value="2" />
+					<Enumeration label="MCU LittleFS" value="3" />
+					<Enumeration label="FPGA LittleFS" value="4" />
+				</EnumerationList>
+			</EnumeratedParameterType>
+
+
+			<AggregateParameterType name="ota_response_t">
+				<MemberList>
+					<Member name="session" typeRef="uint8_t" />
+					<Member name="status" typeRef="ota_status_t" />
+					<Member name="ack" typeRef="uint32_t" />
+				</MemberList>
+			</AggregateParameterType>
+
+			<BinaryParameterType name="sha256_t">
+				<UnitSet />
+				<BinaryDataEncoding>
+					<SizeInBits>
+						<FixedValue>256</FixedValue>
+					</SizeInBits>
+				</BinaryDataEncoding>
+			</BinaryParameterType>
+
+			<AggregateParameterType name="ota_session_info_t">
+				<MemberList>
+					<Member name="session" typeRef="uint8_t" />
+					<Member name="destination" typeRef="ota_subsys_t" />
+					<Member name="slot" typeRef="uint8_t" />
+					<Member name="active" typeRef="bool_t" />
+					<Member name="applied" typeRef="bool_t" />
+					<Member name="total_size" typeRef="uint32_t" />
+					<Member name="ack" typeRef="uint32_t" />
+					<Member name="time_src" typeRef="time_src_t" />
+					<Member name="time" typeRef="tm_time_t" />
+				</MemberList>
+			</AggregateParameterType>
+
+		</ParameterTypeSet>
+
+		<!-- Parameters -->
+		<ParameterSet>
+			<!-- USLP Header -->
+			<Parameter name="uslp_primary_header" parameterTypeRef="uslp_primary_header_type"/>
+			<!-- TFDF Header -->
+			<Parameter name="tfdf_header" parameterTypeRef="tfdf_header_type" />
+			<!-- CCSDS Header -->
+			<Parameter name="ccsds_packet_id" parameterTypeRef="ccsds_packet_id_type" />
+			<Parameter name="ccsds_packet_sequence" parameterTypeRef="ccsds_packet_sequence_type" />
+			<Parameter name="ccsds_packet_length" parameterTypeRef="ccsds_packet_length_type" />
+			<!-- Ping Responce -->
+			<Parameter name="ping" parameterTypeRef="ping_payload_type" />
+			<!-- Command Acknowledgement -->
+			<Parameter name="success" parameterTypeRef="bool_t"
+				shortDescription="True if the telecommand was processed successfully, false otherwise" />
+			<Parameter name="err" parameterTypeRef="bool_t"
+				shortDescription="The error code in case of a failure during the telecommand" />
+			<Parameter name="error_code" parameterTypeRef="bool_t"
+				shortDescription="Board specific error code" />
+			<!-- Power -->
+			<Parameter name="power" parameterTypeRef="power" />
+			<!-- Basic -->
+			<Parameter name="uptime_ms" parameterTypeRef="uint64_t"
+				shortDescription="System uptime from last boot in ms" />
+			<Parameter name="boot_cnt" parameterTypeRef="uint32_t" />
+			<!-- Health -->
+			<Parameter name="sens" parameterTypeRef="sensors" />
+			<Parameter name="rst_reason" parameterTypeRef="rst_reason_type" />
+			<Parameter name="exception" parameterTypeRef="exception_t"
+				shortDescription="The message of the latest exception thrown" />
+			<Parameter name="thermal_monitor_sensors_state"
+				parameterTypeRef="thermal_monitor_sensors_state_t" />
+			<!-- Config -->
+			<Parameter name="ver_hw" parameterTypeRef="version" shortDescription="PCB version" />
+			<Parameter name="ver_lib" parameterTypeRef="version_extended"
+				shortDescription="SatNOGS-COMMS Control library version" />
+			<Parameter name="ver_fw" parameterTypeRef="version_extended"
+				shortDescription="Firmware version" />
+			<Parameter name="uhf_tx_inhibit" parameterTypeRef="bool_t" />
+			<Parameter name="sband_tx_inhibit" parameterTypeRef="bool_t" />
+			<!-- FPGA -->
+			<Parameter name="fpga_enabled" parameterTypeRef="bool_t"
+				shortDescription="True if the FPGA is enabled" />
+			<Parameter name="fpga_done" parameterTypeRef="bool_t"
+				shortDescription="The state of the FPGA_DONE GPIO" />
+			<Parameter name="fpga_emmc" parameterTypeRef="bool_t"
+				shortDescription="True if the FPGA has access to the EMMC, false otherwise" />
+			<Parameter name="fpga_rx_irq" parameterTypeRef="bool_t"
+				shortDescription="Returns the state of the RX_INT GPIO" />
+			<Parameter name="fpga_ip_rst" parameterTypeRef="bool_t"
+				shortDescription="Returns the state of the IP_RESET GPIO" />
+			<Parameter name="fpga_boot_mode" parameterTypeRef="fpga_boot_mode"
+				shortDescription="Selected boot mode that the FPGA is set to" />
+			<!-- Radio -->
+			<Parameter name="uhf" parameterTypeRef="radio_uhf" />
+			<Parameter name="sband" parameterTypeRef="radio_sband" />
+			<Parameter name="pll_clk_src" parameterTypeRef="pll_clk_src"
+				shortDescription="Clock source for the AT86RF215 PLL" />
+			<!-- Time -->
+			<Parameter name="current_time_epoch_ms" parameterTypeRef="time_t"
+				shortDescription="The current system time in ms since epoch and and its source: GNSS-assisted RTC, GNSS-only, or uptime" />
+			<Parameter name="gnss" parameterTypeRef="gnss" />
+			<!-- Bootloader information -->
+			<Parameter name="blinfo_mode" parameterTypeRef="blinfo_mode"
+				shortDescription="Bootloader mode" />
+			<Parameter name="blinfo_signature_type" parameterTypeRef="blinfo_signature_type"
+				shortDescription="Bootloader signature type" />
+			<Parameter name="blinfo_recovery" parameterTypeRef="blinfo_recovery"
+				shortDescription="Bootloader recovery type" />
+			<Parameter name="blinfo_running_slot" parameterTypeRef="uint8_t"
+				shortDescription="Current running slot" />
+			<Parameter name="blinfo_bootloader_version" parameterTypeRef="version"
+				shortDescription="Bootloader version" />
+			<Parameter name="blinfo_max_application_size" parameterTypeRef="uint32_t"
+				shortDescription="Maximum application size in MB" />
+			<Parameter name="is_img_confirmed" parameterTypeRef="bool_t"
+				shortDescription="True if the currently running image is confirmed, false otherwise" />
+			<Parameter parameterTypeRef="slot_info" name="slot0_info"
+				shortDescription="MCUBoot slot 0 information" />
+			<Parameter parameterTypeRef="slot_info" name="slot1_info"
+				shortDescription="MCUBoot slot 1 information" />
+			<!-- EMMC -->
+			<Parameter name="storage_enabled" parameterTypeRef="bool_t" />
+			<Parameter name="storage_mounted" parameterTypeRef="bool_t" />
+			<Parameter name="storage_direction" parameterTypeRef="storage_direction" />
+			<Parameter name="storage_ls_result" parameterTypeRef="string2048_t" />
+			<Parameter name="ring_buffer_log_result" parameterTypeRef="ring_buffer_log" />
+			<Parameter name="storage_read_size" parameterTypeRef="uint32_t" />
+			<Parameter name="storage_read_result" parameterTypeRef="storage_binary_read_t" />
+			<Parameter name="storage_fstats_result" parameterTypeRef="storage_file_stats" />
+			<!-- Settings -->
+			<Parameter name="uhf_radio_params" parameterTypeRef="settings_radio_params" />
+			<Parameter name="sband_radio_params" parameterTypeRef="settings_radio_params" />
+			<Parameter name="io_wdt_period_min" parameterTypeRef="uint32_t" />
+			<Parameter parameterTypeRef="thermal_monitor_params_t" name="thermal_monitor_params"></Parameter>
+			<!-- OTA -->
+			<Parameter name="ota_response" parameterTypeRef="ota_response_t" />
+			<Parameter name="ota_session_info" parameterTypeRef="ota_session_info_t" />
+			<Parameter name="ota_session_name" parameterTypeRef="firmware_filename_t" />
+			<Parameter name="ota_session_sha256" parameterTypeRef="sha256_t" />
+		</ParameterSet>
+
+		<!-- Containers -->
+		<ContainerSet>
+			<SequenceContainer  abstract="true" name="uslp_transfer_frame">
+				<EntryList>
+					<ParameterRefEntry parameterRef="uslp_primary_header"/>
+				</EntryList>
+			</SequenceContainer>
+
+			<SequenceContainer abstract="true" name="uslp_tfdf">
+				<EntryList>
+					<ParameterRefEntry parameterRef="tfdf_header" />
+				</EntryList>
+				<BaseContainer containerRef="uslp_transfer_frame" />
+			</SequenceContainer>
+
+			<SequenceContainer abstract="true" name="ccsds_packet">
+				<EntryList>
+					<ParameterRefEntry parameterRef="ccsds_packet_id" />
+					<ParameterRefEntry parameterRef="ccsds_packet_sequence" />
+					<ParameterRefEntry parameterRef="ccsds_packet_length" />
+				</EntryList>
+				<BaseContainer containerRef="uslp_tfdf"/>
+			</SequenceContainer>
+
+			<SequenceContainer name="telemetry_packet">
+				<EntryList />
+				<BaseContainer containerRef="ccsds_packet">
+					<RestrictionCriteria>
+						<ComparisonList>
+							<Comparison value="0" parameterRef="ccsds_packet_id/version" />
+							<Comparison value="tm" parameterRef="ccsds_packet_id/type" />
+						</ComparisonList>
+					</RestrictionCriteria>
+				</BaseContainer>
+			</SequenceContainer>
+
+			<SequenceContainer name="ping_response">
+				<EntryList>
+					<ParameterRefEntry parameterRef="ping" />
+				</EntryList>
+				<BaseContainer containerRef="telemetry_packet">
+					<RestrictionCriteria>
+						<ComparisonList>
+							<Comparison value="not_present"
+								parameterRef="ccsds_packet_id/sec_hdr_flag" />
+							<Comparison value="100" parameterRef="ccsds_packet_id/apid" />
+						</ComparisonList>
+					</RestrictionCriteria>
+				</BaseContainer>
+			</SequenceContainer>
+
+			<SequenceContainer name="cmd_acknowledgement"
+				shortDescription="Telecommand acknowledgement response">
+				<EntryList>
+					<ParameterRefEntry parameterRef="success" />
+				</EntryList>
+				<BaseContainer containerRef="telemetry_packet">
+					<RestrictionCriteria>
+						<ComparisonList>
+							<Comparison value="not_present"
+								parameterRef="ccsds_packet_id/sec_hdr_flag" />
+							<Comparison value="101" parameterRef="ccsds_packet_id/apid" />
+						</ComparisonList>
+					</RestrictionCriteria>
+				</BaseContainer>
+			</SequenceContainer>
+
+			<SequenceContainer name="telemetry_basic"
+				shortDescription="Basic telemetry of the board">
+				<EntryList>
+					<ParameterRefEntry parameterRef="uptime_ms" />
+					<ParameterRefEntry parameterRef="boot_cnt" />
+					<ParameterRefEntry parameterRef="uhf" />
+					<ParameterRefEntry parameterRef="sband" />
+					<ParameterRefEntry parameterRef="power" />
+				</EntryList>
+				<BaseContainer containerRef="telemetry_packet">
+					<RestrictionCriteria>
+						<ComparisonList>
+							<Comparison value="not_present"
+								parameterRef="ccsds_packet_id/sec_hdr_flag" />
+							<Comparison value="102" parameterRef="ccsds_packet_id/apid" />
+						</ComparisonList>
+					</RestrictionCriteria>
+				</BaseContainer>
+			</SequenceContainer>
+
+			<SequenceContainer name="telemetry_power"
+				shortDescription="Telemetry related to power subsystems of the board">
+				<EntryList>
+					<ParameterRefEntry parameterRef="power" />
+				</EntryList>
+				<BaseContainer containerRef="telemetry_packet">
+					<RestrictionCriteria>
+						<ComparisonList>
+							<Comparison value="not_present"
+								parameterRef="ccsds_packet_id/sec_hdr_flag" />
+							<Comparison value="103" parameterRef="ccsds_packet_id/apid" />
+						</ComparisonList>
+					</RestrictionCriteria>
+				</BaseContainer>
+			</SequenceContainer>
+
+			<SequenceContainer name="telemetry_health"
+				shortDescription="Board health related telemetry">
+				<EntryList>
+					<ParameterRefEntry parameterRef="uptime_ms" />
+					<ParameterRefEntry parameterRef="boot_cnt" />
+					<ParameterRefEntry parameterRef="sens" />
+					<ParameterRefEntry parameterRef="rst_reason" />
+					<ParameterRefEntry parameterRef="power" />
+					<ParameterRefEntry parameterRef="thermal_monitor_sensors_state" />
+					<ParameterRefEntry parameterRef="exception">
+						<LocationInContainerInBits referenceLocation="containerStart">
+							<FixedValue>536</FixedValue>
+						</LocationInContainerInBits>
+					</ParameterRefEntry>
+				</EntryList>
+				<BaseContainer containerRef="telemetry_packet">
+					<RestrictionCriteria>
+						<ComparisonList>
+							<Comparison value="not_present"
+								parameterRef="ccsds_packet_id/sec_hdr_flag" />
+							<Comparison value="104" parameterRef="ccsds_packet_id/apid" />
+						</ComparisonList>
+					</RestrictionCriteria>
+				</BaseContainer>
+			</SequenceContainer>
+
+			<SequenceContainer name="telemetry_config"
+				shortDescription="Software and hardware configuration">
+				<EntryList>
+					<ParameterRefEntry parameterRef="ver_hw" />
+					<ParameterRefEntry parameterRef="ver_lib" />
+					<ParameterRefEntry parameterRef="ver_fw" />
+					<ParameterRefEntry parameterRef="uhf_tx_inhibit" />
+					<ParameterRefEntry parameterRef="sband_tx_inhibit" />
+				</EntryList>
+				<BaseContainer containerRef="telemetry_packet">
+					<RestrictionCriteria>
+						<ComparisonList>
+							<Comparison value="not_present"
+								parameterRef="ccsds_packet_id/sec_hdr_flag" />
+							<Comparison value="105" parameterRef="ccsds_packet_id/apid" />
+						</ComparisonList>
+					</RestrictionCriteria>
+				</BaseContainer>
+			</SequenceContainer>
+
+			<SequenceContainer name="telemetry_fpga" shortDescription="Telemetry related to FPGA">
+				<EntryList>
+					<ParameterRefEntry parameterRef="fpga_enabled" />
+					<ParameterRefEntry parameterRef="fpga_done" />
+					<ParameterRefEntry parameterRef="fpga_emmc" />
+					<ParameterRefEntry parameterRef="fpga_rx_irq" />
+					<ParameterRefEntry parameterRef="fpga_ip_rst" />
+					<ParameterRefEntry parameterRef="fpga_boot_mode" />
+				</EntryList>
+				<BaseContainer containerRef="telemetry_packet">
+					<RestrictionCriteria>
+						<ComparisonList>
+							<Comparison value="not_present"
+								parameterRef="ccsds_packet_id/sec_hdr_flag" />
+							<Comparison value="106" parameterRef="ccsds_packet_id/apid" />
+						</ComparisonList>
+					</RestrictionCriteria>
+				</BaseContainer>
+			</SequenceContainer>
+
+			<SequenceContainer name="telemetry_radio"
+				shortDescription="Telemetry related to radio subsystems of the board">
+				<EntryList>
+					<ParameterRefEntry parameterRef="uhf" />
+					<ParameterRefEntry parameterRef="sband" />
+					<ParameterRefEntry parameterRef="pll_clk_src" />
+				</EntryList>
+				<BaseContainer containerRef="telemetry_packet">
+					<RestrictionCriteria>
+						<ComparisonList>
+							<Comparison value="not_present"
+								parameterRef="ccsds_packet_id/sec_hdr_flag" />
+							<Comparison value="107" parameterRef="ccsds_packet_id/apid" />
+						</ComparisonList>
+					</RestrictionCriteria>
+				</BaseContainer>
+			</SequenceContainer>
+
+			<SequenceContainer name="telemetry_time" shortDescription="Telemetry related to time">
+				<EntryList>
+					<ParameterRefEntry parameterRef="uptime_ms" />
+					<ParameterRefEntry parameterRef="current_time_epoch_ms" />
+					<ParameterRefEntry parameterRef="gnss" />
+				</EntryList>
+				<BaseContainer containerRef="telemetry_packet">
+					<RestrictionCriteria>
+						<ComparisonList>
+							<Comparison value="not_present"
+								parameterRef="ccsds_packet_id/sec_hdr_flag" />
+							<Comparison value="108" parameterRef="ccsds_packet_id/apid" />
+						</ComparisonList>
+					</RestrictionCriteria>
+				</BaseContainer>
+			</SequenceContainer>
+
+			<SequenceContainer name="storage_status" shortDescription="Storage Status">
+				<EntryList>
+					<ParameterRefEntry parameterRef="storage_enabled" />
+					<ParameterRefEntry parameterRef="storage_mounted" />
+					<ParameterRefEntry parameterRef="storage_direction" />
+				</EntryList>
+				<BaseContainer containerRef="telemetry_packet">
+					<RestrictionCriteria>
+						<ComparisonList>
+							<Comparison value="not_present"
+								parameterRef="ccsds_packet_id/sec_hdr_flag" />
+							<Comparison value="109" parameterRef="ccsds_packet_id/apid" />
+						</ComparisonList>
+					</RestrictionCriteria>
+				</BaseContainer>
+			</SequenceContainer>
+
+			<SequenceContainer name="bootloader_info"
+				shortDescription="Bootloader information">
+				<EntryList>
+					<ParameterRefEntry parameterRef="blinfo_mode" />
+					<ParameterRefEntry parameterRef="blinfo_signature_type" />
+					<ParameterRefEntry parameterRef="blinfo_recovery" />
+					<ParameterRefEntry parameterRef="blinfo_running_slot" />
+					<ParameterRefEntry parameterRef="blinfo_bootloader_version" />
+					<ParameterRefEntry parameterRef="blinfo_max_application_size" />
+					<ParameterRefEntry parameterRef="is_img_confirmed"></ParameterRefEntry>
+					<ParameterRefEntry parameterRef="slot0_info" />
+					<ParameterRefEntry parameterRef="slot1_info" />
+				</EntryList>
+				<BaseContainer containerRef="telemetry_packet">
+					<RestrictionCriteria>
+						<ComparisonList>
+							<Comparison value="not_present"
+								parameterRef="ccsds_packet_id/sec_hdr_flag" />
+							<Comparison value="110" parameterRef="ccsds_packet_id/apid" />
+						</ComparisonList>
+					</RestrictionCriteria>
+				</BaseContainer>
+			</SequenceContainer>
+
+			<SequenceContainer name="storage_ls">
+				<EntryList>
+					<ParameterRefEntry parameterRef="storage_ls_result" />
+				</EntryList>
+				<BaseContainer containerRef="telemetry_packet">
+					<RestrictionCriteria>
+						<ComparisonList>
+							<Comparison value="not_present"
+								parameterRef="ccsds_packet_id/sec_hdr_flag" />
+							<Comparison value="111" parameterRef="ccsds_packet_id/apid" />
+						</ComparisonList>
+					</RestrictionCriteria>
+				</BaseContainer>
+			</SequenceContainer>
+
+
+			<SequenceContainer name="storage_read">
+				<EntryList>
+					<ParameterRefEntry parameterRef="storage_read_size" />
+					<ParameterRefEntry parameterRef="storage_read_result" />
+				</EntryList>
+				<BaseContainer containerRef="telemetry_packet">
+					<RestrictionCriteria>
+						<ComparisonList>
+							<Comparison value="not_present"
+								parameterRef="ccsds_packet_id/sec_hdr_flag" />
+							<Comparison value="112" parameterRef="ccsds_packet_id/apid" />
+						</ComparisonList>
+					</RestrictionCriteria>
+				</BaseContainer>
+			</SequenceContainer>
+
+			<SequenceContainer name="storage_fstats">
+				<EntryList>
+					<ParameterRefEntry parameterRef="storage_fstats_result" />
+				</EntryList>
+				<BaseContainer containerRef="telemetry_packet">
+					<RestrictionCriteria>
+						<ComparisonList>
+							<Comparison value="not_present"
+								parameterRef="ccsds_packet_id/sec_hdr_flag" />
+							<Comparison value="113" parameterRef="ccsds_packet_id/apid" />
+						</ComparisonList>
+					</RestrictionCriteria>
+				</BaseContainer>
+			</SequenceContainer>
+
+			<SequenceContainer name="telemetry_settings">
+				<EntryList>
+					<ParameterRefEntry parameterRef="boot_cnt" />
+					<ParameterRefEntry parameterRef="io_wdt_period_min" />
+					<ParameterRefEntry parameterRef="pll_clk_src" />
+					<ParameterRefEntry parameterRef="uhf_radio_params" />
+					<ParameterRefEntry parameterRef="sband_radio_params" />
+					<ParameterRefEntry parameterRef="thermal_monitor_params" />
+				</EntryList>
+				<BaseContainer containerRef="telemetry_packet">
+					<RestrictionCriteria>
+						<ComparisonList>
+							<Comparison value="not_present"
+								parameterRef="ccsds_packet_id/sec_hdr_flag" />
+							<Comparison value="114" parameterRef="ccsds_packet_id/apid" />
+						</ComparisonList>
+					</RestrictionCriteria>
+				</BaseContainer>
+			</SequenceContainer>
+
+			<SequenceContainer name="ring_buffer_logs">
+				<EntryList>
+					<ParameterRefEntry parameterRef="ring_buffer_log_result" />
+				</EntryList>
+				<BaseContainer containerRef="telemetry_packet">
+					<RestrictionCriteria>
+						<ComparisonList>
+							<Comparison value="not_present"
+								parameterRef="ccsds_packet_id/sec_hdr_flag" />
+							<Comparison value="115" parameterRef="ccsds_packet_id/apid" />
+						</ComparisonList>
+					</RestrictionCriteria>
+				</BaseContainer>
+			</SequenceContainer>
+
+			<SequenceContainer name="disk_raw_read_resp"
+				shortDescription="Reasponse for a disk raw read telecommand">
+				<EntryList>
+					<ParameterRefEntry parameterRef="storage_read_size" />
+					<ParameterRefEntry parameterRef="storage_read_result" />
+				</EntryList>
+				<BaseContainer containerRef="telemetry_packet">
+					<RestrictionCriteria>
+						<ComparisonList>
+							<Comparison value="not_present"
+								parameterRef="ccsds_packet_id/sec_hdr_flag" />
+							<Comparison value="116" parameterRef="ccsds_packet_id/apid" />
+						</ComparisonList>
+					</RestrictionCriteria>
+				</BaseContainer>
+			</SequenceContainer>
+
+			<SequenceContainer name="ota_resp"
+				shortDescription="Reasponse for an OTA telecommand">
+				<EntryList>
+					<ParameterRefEntry parameterRef="ota_response" />
+				</EntryList>
+				<BaseContainer containerRef="telemetry_packet">
+					<RestrictionCriteria>
+						<ComparisonList>
+							<Comparison value="not_present"
+								parameterRef="ccsds_packet_id/sec_hdr_flag" />
+							<Comparison value="117" parameterRef="ccsds_packet_id/apid" />
+						</ComparisonList>
+					</RestrictionCriteria>
+				</BaseContainer>
+			</SequenceContainer>
+
+			<SequenceContainer name="ota_sessions_info"
+				shortDescription="Information about all OTA sessions">
+				<EntryList>
+					<ParameterRefEntry parameterRef="ota_session_info" />
+					<ParameterRefEntry parameterRef="ota_session_sha256">
+						<LocationInContainerInBits referenceLocation="containerStart">
+							<FixedValue>224</FixedValue>
+						</LocationInContainerInBits>
+					</ParameterRefEntry>
+					<ParameterRefEntry parameterRef="ota_session_name" />
+				</EntryList>
+				<BaseContainer containerRef="telemetry_packet">
+					<RestrictionCriteria>
+						<ComparisonList>
+							<Comparison value="not_present"
+								parameterRef="ccsds_packet_id/sec_hdr_flag" />
+							<Comparison value="118" parameterRef="ccsds_packet_id/apid" />
+						</ComparisonList>
+					</RestrictionCriteria>
+				</BaseContainer>
+			</SequenceContainer>
+
+		</ContainerSet>
+	</TelemetryMetaData>
+
+	<!-- Telecommands -->
+	<CommandMetaData>
+		<!-- Argument Data Types -->
+		<ArgumentTypeSet>
+
+			<!-- Basic types -->
+			<BooleanArgumentType name="bool_t">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="1" />
+			</BooleanArgumentType>
+
+			<IntegerArgumentType name="uint8_t" sizeInBits="8" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+			</IntegerArgumentType>
+
+			<IntegerArgumentType name="second" sizeInBits="8" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<ValidRangeSet>
+					<ValidRange minInclusive="0" maxInclusive="59" />
+				</ValidRangeSet>
+			</IntegerArgumentType>
+
+			<IntegerArgumentType name="minute" sizeInBits="8" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<ValidRangeSet>
+					<ValidRange minInclusive="0" maxInclusive="59" />
+				</ValidRangeSet>
+			</IntegerArgumentType>
+
+			<IntegerArgumentType name="hour" sizeInBits="8" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<ValidRangeSet>
+					<ValidRange minInclusive="0" maxInclusive="23" />
+				</ValidRangeSet>
+			</IntegerArgumentType>
+
+			<IntegerArgumentType name="day" sizeInBits="8" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<ValidRangeSet>
+					<ValidRange minInclusive="1" maxInclusive="31" />
+				</ValidRangeSet>
+			</IntegerArgumentType>
+
+			<IntegerArgumentType name="month" sizeInBits="8" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<ValidRangeSet>
+					<ValidRange minInclusive="1" maxInclusive="12" />
+				</ValidRangeSet>
+			</IntegerArgumentType>
+
+			<IntegerArgumentType name="year" sizeInBits="16" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="16" />
+				<ValidRangeSet>
+					<ValidRange minInclusive="2024" maxInclusive="2100" />
+				</ValidRangeSet>
+			</IntegerArgumentType>
+
+			<IntegerArgumentType name="uint16_t" sizeInBits="16" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="16" />
+			</IntegerArgumentType>
+
+			<IntegerArgumentType name="uint32_t" sizeInBits="32" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="32" />
+			</IntegerArgumentType>
+
+			<IntegerArgumentType name="int32_t" sizeInBits="32" signed="true">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="32" />
+			</IntegerArgumentType>
+
+			<FloatArgumentType name="float_t" sizeInBits="32">
+				<UnitSet />
+				<FloatDataEncoding sizeInBits="32" />
+			</FloatArgumentType>
+
+			<!-- CCSDS TC Header Definition -->
+			<IntegerArgumentType name="ccsds_version_type" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="3" />
+			</IntegerArgumentType>
+
+			<BooleanArgumentType name="ccsds_type_type" zeroStringValue="tm" oneStringValue="tc">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="1" />
+			</BooleanArgumentType>
+
+			<BooleanArgumentType name="ccsds_sec_hdr_flag_type" zeroStringValue="not_present"
+				oneStringValue="present">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="1" />
+			</BooleanArgumentType>
+
+			<IntegerArgumentType name="ccsds_apid_type" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="11" />
+			</IntegerArgumentType>
+
+			<StringArgumentType name="storage_path">
+				<StringDataEncoding encoding="UTF-8">
+					<Variable maxSizeInBits="2040">
+						<DynamicValue>
+							<ParameterInstanceRef parameterRef="_yamcs_ignore" />
+						</DynamicValue>
+						<LeadingSize sizeInBitsOfSizeTag="32" />
+					</Variable>
+				</StringDataEncoding>
+			</StringArgumentType>
+
+			<StringArgumentType name="firmware_filename_t">
+				<StringDataEncoding encoding="UTF-8">
+					<Variable maxSizeInBits="512">
+						<DynamicValue>
+							<ParameterInstanceRef parameterRef="_yamcs_ignore" />
+						</DynamicValue>
+						<LeadingSize sizeInBitsOfSizeTag="32" />
+					</Variable>
+				</StringDataEncoding>
+			</StringArgumentType>
+
+			<BinaryArgumentType name="binary_data">
+				<BinaryDataEncoding bitOrder="mostSignificantBitFirst">
+					<SizeInBits>
+						<DynamicValue>
+							<ParameterInstanceRef parameterRef="_yamcs_ignore" />
+						</DynamicValue>
+					</SizeInBits>
+					<ToBinaryTransformAlgorithm name="LeadingSizeBinaryEncoder">
+						<AlgorithmText language="java">
+							org.yamcs.algo.LeadingSizeBinaryEncoder(32)
+						</AlgorithmText>
+					</ToBinaryTransformAlgorithm>
+				</BinaryDataEncoding>
+			</BinaryArgumentType>
+
+			<EnumeratedArgumentType name="ccsds_group_flags_type">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="2" />
+				<EnumerationList>
+					<Enumeration value="0" label="continuation" />
+					<Enumeration value="1" label="first" />
+					<Enumeration value="2" label="last" />
+					<Enumeration value="3" label="standalone" />
+				</EnumerationList>
+			</EnumeratedArgumentType>
+
+			<EnumeratedArgumentType name="rx_gain_mode_t" shortDescription="RX gain mode">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="1" />
+				<EnumerationList>
+					<Enumeration label="AUTO" value="0"
+						shortDescription="Activates the AGC mechanism using the corresponding settings" />
+					<Enumeration label="MANUAL" value="1"
+						shortDescription="Activates the fixed gain mechanism using the corresponding settings" />
+				</EnumerationList>
+			</EnumeratedArgumentType>
+
+			<FloatArgumentType name="tx_gain_t">
+				<UnitSet />
+				<FloatDataEncoding sizeInBits="32" />
+				<ValidRangeSet>
+					<ValidRange minInclusive="0" maxInclusive="31" />
+				</ValidRangeSet>
+			</FloatArgumentType>
+
+			<FloatArgumentType name="agc0_target_t">
+				<UnitSet />
+				<FloatDataEncoding sizeInBits="32" />
+				<ValidRangeSet>
+					<ValidRange minInclusive="-60.0" maxInclusive="-35.0" />
+				</ValidRangeSet>
+			</FloatArgumentType>
+
+
+			<EnumeratedArgumentType name="radio_filter_t">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="1" />
+				<EnumerationList>
+					<Enumeration label="WIDE" value="0" />
+					<Enumeration label="NARROW" value="1" />
+				</EnumerationList>
+			</EnumeratedArgumentType>
+
+			<EnumeratedArgumentType name="at86rf215_agc_avgs_t"
+				shortDescription="AT86RF215 AGC Average Time in Number of Samples">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="2" />
+				<EnumerationList>
+					<Enumeration value="0" label="8 Samples" />
+					<Enumeration value="1" label="16 Samples" />
+					<Enumeration value="2" label="32 Samples" />
+					<Enumeration value="3" label="64 Samples" />
+				</EnumerationList>
+			</EnumeratedArgumentType>
+
+			<EnumeratedArgumentType name="at86rf215_agc_tgt_t"
+				shortDescription="AT86RF215 AGC target level">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="3" />
+				<EnumerationList>
+					<Enumeration value="0" label="-21 dB" />
+					<Enumeration value="1" label="-24 dB" />
+					<Enumeration value="2" label="-27 dB" />
+					<Enumeration value="3" label="-30 dB" />
+					<Enumeration value="4" label="-33 dB" />
+					<Enumeration value="5" label="-36 dB" />
+					<Enumeration value="6" label="-39 dB" />
+					<Enumeration value="7" label="-42 dB" />
+				</EnumerationList>
+			</EnumeratedArgumentType>
+
+			<EnumeratedArgumentType name="at86rf215_agc_source"
+				shortDescription="AT86RF215 AGC input source">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="1" />
+				<EnumerationList>
+					<Enumeration label="FILTERED" value="0" />
+					<Enumeration label="UNFILTERED" value="1" />
+				</EnumerationList>
+			</EnumeratedArgumentType>
+
+			<EnumeratedArgumentType name="at86rf215_fsk_srate_t"
+				shortDescription="AT86RF215 FSK Symbol Rate">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="3" />
+				<EnumerationList>
+					<Enumeration value="0" label="50 KSPS" />
+					<Enumeration value="1" label="100 KSPS" />
+					<Enumeration value="2" label="150 KSPS" />
+					<Enumeration value="3" label="200 KSPS" />
+					<Enumeration value="4" label="300 KSPS" />
+					<Enumeration value="5" label="400 KSPS" />
+				</EnumerationList>
+			</EnumeratedArgumentType>
+
+
+			<AggregateArgumentType name="tx_fsk_config">
+				<MemberList>
+					<Member name="rate" typeRef="at86rf215_fsk_srate_t" />
+					<Member name="mod_index" typeRef="float_t" shortDescription="Modulation Index" />
+					<Member name="shaping" typeRef="float_t"
+						shortDescription="FSK 3-dB bandwidth of the shaping filter (0.5 - 2.0)" />
+				</MemberList>
+			</AggregateArgumentType>
+
+			<AggregateArgumentType name="rx_fsk_config">
+				<MemberList>
+					<Member name="rate" typeRef="at86rf215_fsk_srate_t" />
+					<Member name="mod_index" typeRef="float_t" shortDescription="Modulation Index" />
+				</MemberList>
+			</AggregateArgumentType>
+
+			<AggregateArgumentType name="rx_gain_config"
+				shortDescription="Sets the gain configuration for the RF chain">
+				<MemberList>
+					<Member name="rx_gain0_mode" typeRef="rx_gain_mode_t"
+						shortDescription="Sets the gain mode for the first stage amplification of the RF chain (RFFE)" />
+					<Member name="rx_gain1_mode" typeRef="rx_gain_mode_t"
+						shortDescription="Sets the gain mode for the second stage amplification of the RF chain (AT86RF215)" />
+				</MemberList>
+			</AggregateArgumentType>
+
+			<AggregateArgumentType name="agc1_config">
+				<MemberList>
+					<Member name="averaging" typeRef="at86rf215_agc_avgs_t" />
+					<Member name="input" typeRef="at86rf215_agc_source" />
+					<Member name="target_level" typeRef="at86rf215_agc_tgt_t" />
+				</MemberList>
+			</AggregateArgumentType>
+
+			<AggregateArgumentType name="thermal_monitor_params">
+				<MemberList>
+					<Member typeRef="float_t" name="uhf_shutdown_temperature"></Member>
+					<Member typeRef="float_t" name="uhf_enable_temperature"></Member>
+					<Member typeRef="float_t" name="sband_shutdown_temperature"></Member>
+					<Member typeRef="float_t" name="sband_enable_temperature"></Member>
+					<Member typeRef="float_t" name="pcb_shutdown_temperature"></Member>
+					<Member typeRef="float_t" name="pcb_enable_temperature"></Member>
+					<Member typeRef="float_t" name="min_valid_temperature"></Member>
+					<Member typeRef="float_t" name="max_valid_temperature"></Member>
+				</MemberList>
+			</AggregateArgumentType>
+
+			<IntegerArgumentType name="packet_id_type" signed="false">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="16" />
+			</IntegerArgumentType>
+
+			<EnumeratedArgumentType name="telemetry_type">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="16" />
+				<EnumerationList>
+					<Enumeration label="BASIC" value="102" />
+					<Enumeration label="POWER" value="103" />
+					<Enumeration label="HEALTH" value="104" />
+					<Enumeration label="CONFIG" value="105" />
+					<Enumeration label="FPGA" value="106" />
+					<Enumeration label="RADIO" value="107" />
+					<Enumeration label="TIME" value="108" />
+					<Enumeration label="STORAGE_STATUS" value="109" />
+					<Enumeration label="BOOTLOADER_INFO" value="110" />
+					<Enumeration label="SETTINGS" value="114" />
+					<Enumeration label="OTA_SESSIONS_INFO" value="118" />
+				</EnumerationList>
+			</EnumeratedArgumentType>
+
+			<EnumeratedArgumentType name="radio_dir">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="2" />
+				<EnumerationList>
+					<Enumeration label="RX" value="0" />
+					<Enumeration label="TX" value="1" />
+				</EnumerationList>
+			</EnumeratedArgumentType>
+
+			<EnumeratedArgumentType name="radio_iface">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="1" />
+				<EnumerationList>
+					<Enumeration label="UHF" value="0" />
+					<Enumeration label="SBAND" value="1" />
+				</EnumerationList>
+			</EnumeratedArgumentType>
+
+			<EnumeratedArgumentType name="pll_clk_src">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="1" />
+				<EnumerationList>
+					<Enumeration label="INTERNAL" value="0" />
+					<Enumeration label="EXTERNAL" value="1" />
+				</EnumerationList>
+			</EnumeratedArgumentType>
+
+			<EnumeratedArgumentType name="emmc_dir">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="1" />
+				<EnumerationList>
+					<Enumeration label="MCU" value="0" />
+					<Enumeration label="FPGA" value="1" />
+				</EnumerationList>
+			</EnumeratedArgumentType>
+
+			<EnumeratedArgumentType name="fpga_boot_mode">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="2" />
+				<EnumerationList>
+					<Enumeration label="JTAG" value="0" />
+					<Enumeration label="NAND" value="1" />
+					<Enumeration label="QSPI" value="2" />
+					<Enumeration label="EMMC" value="3" />
+				</EnumerationList>
+			</EnumeratedArgumentType>
+
+			<!-- Custom Binary Types -->
+			<BinaryArgumentType name="ping_payload_type" shortDescription="32-byte value">
+				<UnitSet />
+				<BinaryDataEncoding>
+					<SizeInBits>
+						<FixedValue>256</FixedValue>
+					</SizeInBits>
+				</BinaryDataEncoding>
+			</BinaryArgumentType>
+
+			<BinaryArgumentType name="sha256_t">
+				<UnitSet />
+				<BinaryDataEncoding>
+					<SizeInBits>
+						<FixedValue>256</FixedValue>
+					</SizeInBits>
+				</BinaryDataEncoding>
+			</BinaryArgumentType>
+
+			<BinaryArgumentType name="packet_t">
+				<UnitSet />
+				<BinaryDataEncoding>
+					<SizeInBits>
+						<FixedValue>256</FixedValue>
+					</SizeInBits>
+				</BinaryDataEncoding>
+			</BinaryArgumentType>
+
+			<EnumeratedArgumentType name="modulation_t">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="3" />
+				<EnumerationList>
+					<Enumeration label="FSK" value="0" />
+					<Enumeration label="4-FSK" value="1" />
+					<Enumeration label="QPSK" value="2" />
+					<!-- More are expected! -->
+				</EnumerationList>
+			</EnumeratedArgumentType>
+
+			<EnumeratedArgumentType name="ota_subsys_t">
+				<UnitSet />
+				<IntegerDataEncoding sizeInBits="8" />
+				<EnumerationList>
+					<Enumeration label="MCU Slot 0" value="0" />
+					<Enumeration label="MCU Slot 1" value="1" />
+					<Enumeration label="FPGA WIC" value="2" />
+					<Enumeration label="MCU LittleFS" value="3" />
+					<Enumeration label="FPGA LittleFS" value="4" />
+				</EnumerationList>
+			</EnumeratedArgumentType>
+
+			<!--
+			<BinaryArgumentType name="packet_t">
+				<UnitSet />
+				<BinaryDataEncoding>
+					<SizeInBits>
+						<FixedValue>-1</FixedValue>
+					</SizeInBits>
+				</BinaryDataEncoding>
+				<AncillaryDataSet>
+					<AncillaryData name="Yamcs">minLength=1</AncillaryData>
+					<AncillaryData name="Yamcs">maxLength=16384</AncillaryData>
+				</AncillaryDataSet>
+			</BinaryArgumentType> -->
+
+
+		</ArgumentTypeSet>
+
+		<MetaCommandSet>
+
+			<MetaCommand name="ccsds_packet" abstract="true">
+				<ArgumentList>
+					<Argument argumentTypeRef="ccsds_version_type" name="ccsds_version" />
+					<Argument argumentTypeRef="ccsds_type_type" name="ccsds_type" />
+					<Argument argumentTypeRef="ccsds_sec_hdr_flag_type" name="ccsds_sec_hdr_flag" />
+					<Argument argumentTypeRef="ccsds_apid_type" name="ccsds_apid" />
+					<Argument argumentTypeRef="ccsds_group_flags_type" name="ccsds_group_flags" />
+				</ArgumentList>
+				<CommandContainer name="ccsds_packet">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="ccsds_version" />
+						<ArgumentRefEntry argumentRef="ccsds_type" />
+						<ArgumentRefEntry argumentRef="ccsds_sec_hdr_flag" />
+						<ArgumentRefEntry argumentRef="ccsds_apid" />
+						<ArgumentRefEntry argumentRef="ccsds_group_flags" />
+						<!-- Final value is set by post-processor after the command is submitted. -->
+						<FixedValueEntry name="ccsds_source_sequence_count" binaryValue="0000"
+							sizeInBits="14" />
+						<!-- Final value is set by post-processor after the command is submitted. -->
+						<FixedValueEntry name="ccsds_packet_length" binaryValue="0000"
+							sizeInBits="16" />
+					</EntryList>
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="base_packet" abstract="true">
+				<BaseMetaCommand metaCommandRef="ccsds_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="ccsds_version" argumentValue="0" />
+						<ArgumentAssignment argumentName="ccsds_type" argumentValue="tc" />
+						<ArgumentAssignment argumentName="ccsds_sec_hdr_flag"
+							argumentValue="not_present" />
+						<ArgumentAssignment argumentName="ccsds_apid" argumentValue="99" />
+						<ArgumentAssignment argumentName="ccsds_group_flags"
+							argumentValue="standalone" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="packet_id_type" name="packet_id" />
+				</ArgumentList>
+				<CommandContainer name="base_packet">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="packet_id" />
+					</EntryList>
+					<BaseContainer containerRef="ccsds_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="ping" shortDescription="Ping the board">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="1" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="ping_payload_type" name="ping_payload"
+						shortDescription="Echoes the 32-byte ping command argument with a telemetry response" />
+				</ArgumentList>
+				<CommandContainer name="ping">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="ping_payload" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="telemetry_request"
+				shortDescription="Request telemetry from the board">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="2" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="telemetry_type" name="tlm_type"
+						shortDescription="Select the telemetry type below" />
+				</ArgumentList>
+				<CommandContainer name="telemetry_request">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="tlm_type" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="ota_request" shortDescription="Request an OTA update session">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="3" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="ota_subsys_t" name="destination"
+						shortDescription="Destination OTA subsystem" />
+					<Argument argumentTypeRef="sha256_t" name="sha256"
+						shortDescription="SHA256 of the firmware file" />
+					<Argument argumentTypeRef="uint32_t" name="size"
+						shortDescription="Firmware size" />
+					<Argument argumentTypeRef="uint8_t" name="slot"
+						shortDescription="Firmware slot (if applicable)" initialValue="0" />
+					<Argument argumentTypeRef="firmware_filename_t" name="name"
+						shortDescription="Firmware filename if applicable" />
+				</ArgumentList>
+				<CommandContainer name="ota_request">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="destination" />
+						<ArgumentRefEntry argumentRef="sha256" />
+						<ArgumentRefEntry argumentRef="size" />
+						<ArgumentRefEntry argumentRef="slot" />
+						<ArgumentRefEntry argumentRef="name" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="ota_finish" shortDescription="Finish an OTA update">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="4" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="uint8_t" name="session" shortDescription="Session ID" />
+					<Argument argumentTypeRef="uint8_t" name="method"
+						shortDescription="Method to apply the firmware (if applicable)"
+						initialValue="0" />
+					<Argument argumentTypeRef="uint32_t" name="delay_secs"
+						shortDescription="Wait for the specified amount of seconds before applying the new firmware" />
+				</ArgumentList>
+				<CommandContainer name="ota_finish">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="session" />
+						<ArgumentRefEntry argumentRef="method" />
+						<ArgumentRefEntry argumentRef="delay_secs" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="ota_data" shortDescription="Provide data for an OTA update">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="5" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="uint8_t" name="session" shortDescription="Session ID" />
+					<Argument argumentTypeRef="uint32_t" name="seq"
+						shortDescription="The sequence number of the current transfer" />
+					<Argument argumentTypeRef="binary_data" name="data" />
+				</ArgumentList>
+				<CommandContainer name="ota_data">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="session" />
+						<ArgumentRefEntry argumentRef="seq" />
+						<ArgumentRefEntry argumentRef="data" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="test_tx_simple" shortDescription="Start TX Simple Test">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="6" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="radio_iface" name="iface"
+						shortDescription="The desired interface" />
+					<Argument argumentTypeRef="uint32_t" name="nframes"
+						shortDescription="Number of frames to send" />
+					<Argument argumentTypeRef="uint32_t" name="delay_us"
+						shortDescription="Dely in microseconds between each frame" />
+					<Argument argumentTypeRef="uint32_t" name="len"
+						shortDescription="The frame length in bytes" />
+				</ArgumentList>
+				<CommandContainer name="test_tx_simple">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="iface" />
+						<ArgumentRefEntry argumentRef="nframes" />
+						<ArgumentRefEntry argumentRef="delay_us" />
+						<ArgumentRefEntry argumentRef="len" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="test_stop" shortDescription="Stop all tests">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="7" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="bool_t" name="yes" />
+				</ArgumentList>
+				<CommandContainer name="test_stop">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="yes" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="fpga_enable" shortDescription="Enable/disable FPGA">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="8" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="bool_t" name="enable_fpga" />
+				</ArgumentList>
+				<CommandContainer name="enable_fpga_req">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="enable_fpga" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="storage_enable"
+				shortDescription="Enable/Disable the eMMC and the storage subsystem">
+				<LongDescription>
+					This command enables or disables the eMMC and the storage subsystem.
+					When enabling, the eMMC direction is always forced to MCU, overriding the
+					previously set direction. Users should issue a
+					STORAGE_DIRECTION command afterwards if a different direction is required.
+				</LongDescription>
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="9" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="bool_t" name="enable" />
+				</ArgumentList>
+				<CommandContainer name="enable_storage_req">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="enable" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="storage_direction"
+				shortDescription="Set the direction of eMMC to MCU or FPGA">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="10" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="emmc_dir" name="dir" />
+				</ArgumentList>
+				<CommandContainer name="set_storage_dir_req">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="dir" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="stop_watchdog_update" shortDescription="Stop updating WDT">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="11" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="bool_t" name="stop_wdt_update" />
+				</ArgumentList>
+				<CommandContainer name="stop_wdt_update_req">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="stop_wdt_update" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="frequency_set" shortDescription="Set radio frequency">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="12" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="radio_dir" name="direction" />
+					<Argument argumentTypeRef="radio_iface" name="iface" />
+					<Argument argumentTypeRef="uint32_t" name="freq" />
+				</ArgumentList>
+				<CommandContainer name="set_frequency">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="direction" />
+						<ArgumentRefEntry argumentRef="iface" />
+						<ArgumentRefEntry argumentRef="freq" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="tx_inhibit" shortDescription="Inhibit TX functionality">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="13" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="radio_iface" name="iface" />
+					<Argument argumentTypeRef="bool_t" name="enable" />
+				</ArgumentList>
+				<CommandContainer name="set_tx_inhibit">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="iface" />
+						<ArgumentRefEntry argumentRef="enable" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="tx_gain" shortDescription="Set radio TX gain">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="14" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="radio_iface" name="iface" />
+					<Argument argumentTypeRef="tx_gain_t" name="gain" />
+				</ArgumentList>
+				<CommandContainer name="set_tx_gain">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="iface" />
+						<ArgumentRefEntry argumentRef="gain" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="io_watchdog_period"
+				shortDescription="Sets the expiration period of IO watchdog in minutes">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="15" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="uint32_t" name="period_mins" />
+				</ArgumentList>
+				<CommandContainer name="set_io_wdg_period">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="period_mins" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="rx_gain_mode"
+				shortDescription="Sets the RX gain configuration for a specific interface">
+				<LongDescription>
+					This configuration sets the RX gain modes for the first stage
+					(RFFE) and the second stage amplification (AT86RF215) of the RF chain.
+					It allows for manual or automatic gain control, depending on the
+					selected modes. The settings for each mode (e.g target level, fixed gain value
+					e.t.c) are retrieved by the corresponding settings and can be set separately
+					with the appropriate telecommands.
+				</LongDescription>
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="16" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="radio_iface" name="iface" />
+					<Argument argumentTypeRef="rx_gain_config" name="config" />
+				</ArgumentList>
+				<CommandContainer name="set_rx_gain_mode">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="iface" />
+						<ArgumentRefEntry argumentRef="config" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="test_emmc"
+				shortDescription="Writes and reads multiple blocks on the eMMC">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="17" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="uint32_t" name="number_of_bytes"
+						shortDescription="Multiple of 512" />
+				</ArgumentList>
+				<CommandContainer name="test_emmc_req">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="number_of_bytes" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="reset_radio_stats"
+				shortDescription="Resets radio stats">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="18" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="radio_iface" name="iface" />
+				</ArgumentList>
+				<CommandContainer name="reset_radio_stats_req">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="iface" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="set_rffe_params"
+				shortDescription="Set RF-frontend parameters">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="19" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="radio_iface" name="iface" />
+					<Argument argumentTypeRef="uint32_t" name="rx_range_min"
+						shortDescription="Set the minimum of the RX tuning range in Hz (e.g. for UHF: 390000000, for SBAND: 2000000000)" />
+					<Argument argumentTypeRef="uint32_t" name="rx_range_max"
+						shortDescription="Set the maximum of the RX tuning range in Hz (e.g. for UHF: 500000000, for SBAND: 2500000000)" />
+					<Argument argumentTypeRef="uint32_t" name="tx_range_min"
+						shortDescription="Set the minimum of the TX tuning range in Hz (e.g. for UHF: 390000000, for SBAND: 2100000000)" />
+					<Argument argumentTypeRef="uint32_t" name="tx_range_max"
+						shortDescription="Set the maximum of the TX tuning range in Hz (e.g. for UHF: 500000000, for SBAND: 2500000000)" />
+					<Argument argumentTypeRef="float_t" name="agc0_range_min"
+						shortDescription="Set the minimum signal level that the first stage AGC can achieve (e.g. for UHF: -60.0, for SBAND: -57.0)" />
+					<Argument argumentTypeRef="float_t" name="agc0_range_max"
+						shortDescription="Set the maximum signal level that the first stage AGC can achieve (e.g. for UHF: -35.0, for SBAND: -31.0)" />
+					<Argument argumentTypeRef="float_t" name="gain0_range_min"
+						shortDescription="Set the minimum gain of the first stage (e.g. for UHF: -6.0, for SBAND: -22.0)" />
+					<Argument argumentTypeRef="float_t" name="gain0_range_max"
+						shortDescription="Set the maximum gain of the first stage (e.g. for UHF: 30.0, for SBAND: 19.0)" />
+					<Argument argumentTypeRef="float_t" name="agc0_calib_slope"
+						shortDescription="Set the slope of the first stage AGC linear transformation (e.g. for UHF: -0.02141, for SBAND: -0.022)" />
+					<Argument argumentTypeRef="float_t" name="agc0_calib_intrcpt"
+						shortDescription="Set the intercept point of the first stage AGC linear transformation (e.g. for UHF: 0.663199, for SBAND: 0.1049)" />
+					<Argument argumentTypeRef="float_t" name="gain0_calib_slope"
+						shortDescription="Set the slope of the first stage AGC linear transformation (e.g. for UHF: 0.021854, for SBAND: 0.01871)" />
+					<Argument argumentTypeRef="float_t" name="gain0_calib_intrcpt"
+						shortDescription="Set the intercept point of the first stage AGC linear transformation (e.g. for UHF: 0.7547525, for SBAND: 1.016)" />
+				</ArgumentList>
+				<CommandContainer name="set_rffe_params">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="iface" />
+						<ArgumentRefEntry argumentRef="rx_range_min" />
+						<ArgumentRefEntry argumentRef="rx_range_max" />
+						<ArgumentRefEntry argumentRef="tx_range_min" />
+						<ArgumentRefEntry argumentRef="tx_range_max" />
+						<ArgumentRefEntry argumentRef="agc0_range_min" />
+						<ArgumentRefEntry argumentRef="agc0_range_max" />
+						<ArgumentRefEntry argumentRef="gain0_range_min" />
+						<ArgumentRefEntry argumentRef="gain0_range_max" />
+						<ArgumentRefEntry argumentRef="agc0_calib_slope" />
+						<ArgumentRefEntry argumentRef="agc0_calib_intrcpt" />
+						<ArgumentRefEntry argumentRef="gain0_calib_slope" />
+						<ArgumentRefEntry argumentRef="gain0_calib_intrcpt" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+
+			<MetaCommand name="set-rtc"
+				shortDescription="Set the RTC time">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="20" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="second" name="seconds"
+						shortDescription="Date seconds" />
+					<Argument argumentTypeRef="minute" name="minutes"
+						shortDescription="Date minutes" />
+					<Argument argumentTypeRef="hour" name="hour"
+						shortDescription="Date hour" />
+					<Argument argumentTypeRef="day" name="day"
+						shortDescription="Date day of the month" />
+					<Argument argumentTypeRef="month" name="month"
+						shortDescription="Date month" />
+					<Argument argumentTypeRef="year" name="year"
+						shortDescription="Date year (e.g 2025)" />
+				</ArgumentList>
+				<CommandContainer name="set_rtc">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="seconds" />
+						<ArgumentRefEntry argumentRef="minutes" />
+						<ArgumentRefEntry argumentRef="hour" />
+						<ArgumentRefEntry argumentRef="day" />
+						<ArgumentRefEntry argumentRef="month" />
+						<ArgumentRefEntry argumentRef="year" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="reboot"
+				shortDescription="Initiate a cold system reboot of the board">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="21" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<CommandContainer name="reboot_cmd">
+					<EntryList>
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="set_pll_clk_src"
+				shortDescription="Sets the PLL clock source.">
+				<LongDescription>
+					Sets the PLL reference clock source for the AT86RF215 transceiver in the
+					settings subsystem and requests from the radio subsystem a change.
+					This command updates the configuration stored in flash memory, selecting between
+					the internal crystal oscillator and an external TCXO.
+					The new setting will take effect at the next tuning procedure of any of the two
+					available interfaces.
+				</LongDescription>
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="22" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="pll_clk_src" name="pll_clk_src" />
+				</ArgumentList>
+				<CommandContainer name="set_pll_clk_src_cmd">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="pll_clk_src" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="reset_settings"
+				shortDescription="Reset all settings to default">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="23" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<CommandContainer name="reset_settings_cmd">
+					<EntryList>
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="set_filter" shortDescription="set_filter">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="24" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="radio_iface" name="iface" />
+					<Argument argumentTypeRef="radio_filter_t" name="radio_filter" />
+				</ArgumentList>
+				<CommandContainer name="set_filter">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="iface" />
+						<ArgumentRefEntry argumentRef="radio_filter" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="storage_ls">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="25" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="storage_path" name="path"></Argument>
+				</ArgumentList>
+				<CommandContainer name="storage_ls">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="path" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="storage_read">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="26" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="storage_path" name="path" />
+					<Argument argumentTypeRef="uint32_t" name="read_offset" />
+					<Argument argumentTypeRef="uint32_t" name="len" />
+				</ArgumentList>
+				<CommandContainer name="storage_read">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="path" />
+						<ArgumentRefEntry argumentRef="read_offset" />
+						<ArgumentRefEntry argumentRef="len" shortDescription="If set to 0 len would be equal to CONFIG_MAX_MTU" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="storage_mkdir">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="27" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="storage_path" name="path" />
+				</ArgumentList>
+				<CommandContainer name="storage_mkdir">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="path" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="storage_rmdir">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="28" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="storage_path" name="path" />
+				</ArgumentList>
+				<CommandContainer name="storage_rmdir">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="path" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="storage_rm">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="29" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="storage_path" name="path" />
+				</ArgumentList>
+				<CommandContainer name="storage_rm">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="path" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="storage_write">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="30" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="storage_path" name="path" />
+					<Argument argumentTypeRef="binary_data" name="data" />
+				</ArgumentList>
+				<CommandContainer name="storage_write">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="path" />
+						<ArgumentRefEntry argumentRef="data" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="storage_write_offset">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="31" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="storage_path" name="path" />
+					<Argument argumentTypeRef="uint32_t" name="offset" />
+					<Argument argumentTypeRef="binary_data" name="data" />
+				</ArgumentList>
+				<CommandContainer name="storage_write_offset">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="path" />
+						<ArgumentRefEntry argumentRef="offset" />
+						<ArgumentRefEntry argumentRef="data" />
+					</EntryList>
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="storage_fstats">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="32" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="storage_path" name="path" />
+				</ArgumentList>
+				<CommandContainer name="storage_fstats">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="path" />
+					</EntryList>
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="ring_buffer_logs">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="33" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="uint32_t" name="number_of_logs"></Argument>
+				</ArgumentList>
+				<CommandContainer name="ring_buffer_logs">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="number_of_logs" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="save_settings"
+				shortDescription="Save core settings to FLASH">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="34" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<CommandContainer name="save_settings">
+					<EntryList>
+					</EntryList>
+					<BaseContainer containerRef="/SatNOGS-COMMS/base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="set_agc0_config"
+				shortDescription="Set the target level of the first AGC (RFFE)">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="35" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="radio_iface" name="iface" />
+					<Argument argumentTypeRef="float_t" name="target" />
+				</ArgumentList>
+				<CommandContainer name="set_agc0_config">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="iface" />
+						<ArgumentRefEntry argumentRef="target" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="set_agc1_config"
+				shortDescription="Set the AGC configuration of the second AGC (AT86RF215)">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="36" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="radio_iface" name="iface" />
+					<Argument argumentTypeRef="agc1_config" name="config" />
+				</ArgumentList>
+				<CommandContainer name="set_agc1_config">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="iface" />
+						<ArgumentRefEntry argumentRef="config" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+
+			<MetaCommand name="set_gain0_config"
+				shortDescription="Set the gain configuration of the first gain stage (RFFE)">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="37" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="radio_iface" name="iface" />
+					<Argument argumentTypeRef="float_t" name="gain" />
+				</ArgumentList>
+				<CommandContainer name="set_gain0_config">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="iface" />
+						<ArgumentRefEntry argumentRef="gain" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="set_gain1_config"
+				shortDescription="Set the gain configuration of the second gain stage (AT86RF215)">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="38" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="radio_iface" name="iface" />
+					<Argument argumentTypeRef="float_t" name="gain" />
+				</ArgumentList>
+				<CommandContainer name="set_gain1_config">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="iface" />
+						<ArgumentRefEntry argumentRef="gain" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="set_modulation"
+				shortDescription="Set the TX modulation type">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="39" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="radio_iface" name="iface" />
+					<Argument argumentTypeRef="radio_dir" name="direction" />
+					<Argument argumentTypeRef="modulation_t" name="modulation" />
+				</ArgumentList>
+				<CommandContainer name="set_tx_modulation">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="iface" />
+						<ArgumentRefEntry argumentRef="direction" />
+						<ArgumentRefEntry argumentRef="modulation" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="set_tx_fsk_config"
+				shortDescription="Set the TX FSK parameters">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="40" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="radio_iface" name="iface" />
+					<Argument argumentTypeRef="tx_fsk_config" name="config" />
+				</ArgumentList>
+				<CommandContainer name="set_tx_fsk_config">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="iface" />
+						<ArgumentRefEntry argumentRef="config" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="set_rx_fsk_config"
+				shortDescription="Set the RX FSK parameters">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="41" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="radio_iface" name="iface" />
+					<Argument argumentTypeRef="rx_fsk_config" name="config" />
+				</ArgumentList>
+				<CommandContainer name="set_rx_fsk_config">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="iface" />
+						<ArgumentRefEntry argumentRef="config" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="disk_raw_write">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="42" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="uint32_t" name="starting_sector" />
+					<Argument argumentTypeRef="binary_data" name="data"></Argument>
+				</ArgumentList>
+				<CommandContainer name="disk_raw_write">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="starting_sector" />
+						<ArgumentRefEntry argumentRef="data" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="disk_raw_read">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="43" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="uint32_t" name="starting_sector"
+						shortDescription="The sector to start reading from" />
+					<Argument argumentTypeRef="uint32_t" name="sectors"
+						shortDescription="The number of sectors to read" />
+				</ArgumentList>
+				<CommandContainer name="disk_raw_read">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="starting_sector" />
+						<ArgumentRefEntry argumentRef="sectors" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="disk_erase_sectors">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="44" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="uint32_t" name="starting_sector"
+						shortDescription="The sector to start erasing" />
+					<Argument argumentTypeRef="uint32_t" name="sectors"
+						shortDescription="The number of sectors to erase" />
+				</ArgumentList>
+				<CommandContainer name="disk_erase_sectors">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="starting_sector" />
+						<ArgumentRefEntry argumentRef="sectors" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="set_radio_enable"
+				shortDescription="Set the radio interface enable setting">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="45" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="radio_iface" name="iface" />
+					<Argument argumentTypeRef="bool_t" name="enable" />
+				</ArgumentList>
+				<CommandContainer name="set_radio_enable">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="iface" />
+						<ArgumentRefEntry argumentRef="enable" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="set_thermal_monitor_params"
+				shortDescription="Set the thermal monitor parameters">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="46" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="thermal_monitor_params" name="thermal_monitor_params" />
+				</ArgumentList>
+				<CommandContainer name="set_thermal_monitor_params">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="thermal_monitor_params" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="set_tx_gs_turnaround_time"
+				shortDescription="Set the TX turn-around time in milliseconds for the GS">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="47" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="radio_iface" name="iface" />
+					<Argument argumentTypeRef="uint32_t" name="time_ms" />
+				</ArgumentList>
+				<CommandContainer name="set_tx_gs_turnaround_time">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="iface" />
+						<ArgumentRefEntry argumentRef="time_ms" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="fpga_set_boot_mode"
+				shortDescription="Select and set the preferred FPGA boot mode">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="48" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="fpga_boot_mode" name="boot_mode" />
+				</ArgumentList>
+				<CommandContainer name="fpga_set_boot_mode">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="boot_mode" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="set_flash_monitor_delay"
+				shortDescription="Enable/disable flash memory monitoring mechanism or the running slot">
+				<LongDescription>
+					If burst_delay_ms is 0 the flash monitor is turned off.
+
+					If burst_delay_ms is greater than or equal to 1 the monitor is turned on and the
+					value sets the delay, in seconds, that the firmware waits
+					after scanning each 1 KB block of the running slot.
+
+					If the mechanism is already enabled, changing the delay will not take effect,
+					you will need to disable and enable it again.
+				</LongDescription>
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="49" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="uint32_t" name="delay_sec" />
+				</ArgumentList>
+				<CommandContainer name="set_flash_monitor_delay">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="delay_sec" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+
+			<MetaCommand name="reset_all_ota_sessions"
+				shortDescription="Reset all OTA sessions">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="50" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<CommandContainer name="reset_all_ota_sessions">
+					<EntryList>
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="reset_ota_session"
+				shortDescription="Reset a specific OTA session">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="51" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="uint32_t" name="idx" />
+				</ArgumentList>
+				<CommandContainer name="reset_ota_session">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="idx" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="confirm_image"
+				shortDescription="Set the running firmware as confirmed">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="52" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<CommandContainer name="confirm_image">
+					<EntryList>
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="set_radio_duty_cycle"
+				shortDescription="Set the radio interface duty cycle">
+				<LongDescription>
+					This command sets the RX ON and OFF times of the radio interface.
+					The duty cycle mechanism is used to reduce the power consumption of the radio
+					interface and deal also with possible overheating issues while in space.
+					If the ON time is set to 0, the interface will stay always in RX mode
+					except if a TX or disable request is issued.
+					If the OFF time is set to 0, the interface will stay always in RX mode
+					except if a TX or disable request is issued.
+
+					The ON timer is reset every time the interface enters RX mode (e.g at init or
+					after a TX) or in case the
+					interface receives a frame. This approach will simplify the communication
+					sessions with the ground station.
+				</LongDescription>
+
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="53" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="radio_iface" name="iface" />
+					<Argument argumentTypeRef="uint32_t" name="on_secs"
+						shortDescription="The RX ON time in seconds. If set to 0, the duty cycle mechanism is disabled and the interface stays always in RX mode except if a TX or disable request is issued." />
+					<Argument argumentTypeRef="uint32_t" name="off_secs"
+						shortDescription="The RX OFF time in seconds. If set to 0, the duty cycle mechanism is disabled and the interface stays always in RX mode except if a TX or disable request is issued." />
+				</ArgumentList>
+				<CommandContainer name="set_radio_duty_cycle">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="iface" />
+						<ArgumentRefEntry argumentRef="on_secs" />
+						<ArgumentRefEntry argumentRef="off_secs" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+			<MetaCommand name="set_tx_wait_ms">
+				<BaseMetaCommand metaCommandRef="base_packet">
+					<ArgumentAssignmentList>
+						<ArgumentAssignment argumentName="packet_id" argumentValue="54" />
+					</ArgumentAssignmentList>
+				</BaseMetaCommand>
+				<ArgumentList>
+					<Argument argumentTypeRef="radio_iface" name="iface" />
+					<Argument argumentTypeRef="uint32_t" name="time_ms" />
+				</ArgumentList>
+				<CommandContainer name="set_tx_wait_ms">
+					<EntryList>
+						<ArgumentRefEntry argumentRef="iface" />
+						<ArgumentRefEntry argumentRef="time_ms" />
+					</EntryList>
+					<BaseContainer containerRef="base_packet" />
+				</CommandContainer>
+			</MetaCommand>
+
+		</MetaCommandSet>
+	</CommandMetaData>
+</SpaceSystem>

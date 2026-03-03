@@ -36,7 +36,27 @@ class Parameter(common.Parseable, common.XmlObject):
 
         Parse the parameter and add it to the packet dictionary.
         """
-        packet[self.name] = self.parameter_type.parse_value(packet)
+        parsed_value = self.parameter_type.parse_value(packet)
+        packet[self.name] = parsed_value
+
+        if isinstance(parsed_value, common.AggregateParameter):
+            self._add_aggregate_members_to_packet(packet=packet, aggregate_name=self.name, aggregate_value=parsed_value)
+
+    @staticmethod
+    def _add_aggregate_members_to_packet(
+        packet: spp.SpacePacket, *, aggregate_name: str, aggregate_value: common.AggregateParameter
+    ) -> None:
+        """Add aggregate members to the packet under XTCE dot syntax names."""
+        for member_name, member_value in aggregate_value.items():
+            member_key = f"{aggregate_name}.{member_name}"
+            if member_key in packet:
+                raise ValueError(f"Aggregate member name collision for key {member_key}.")
+            packet[member_key] = member_value
+
+            if isinstance(member_value, common.AggregateParameter):
+                Parameter._add_aggregate_members_to_packet(
+                    packet=packet, aggregate_name=member_key, aggregate_value=member_value
+                )
 
     @classmethod
     def from_xml(

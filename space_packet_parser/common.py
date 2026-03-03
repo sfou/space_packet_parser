@@ -257,7 +257,20 @@ class StrParameter(_Parameter, str):
     """A class to represent a string data item."""
 
 
-ParameterDataTypes = BinaryParameter | BoolParameter | FloatParameter | IntParameter | StrParameter
+class AggregateParameter(dict):
+    """A class to represent an aggregate parameter value."""
+
+    def __init__(
+        self,
+        *args,
+        raw_value: dict[str, BuiltinDataTypes | dict] | None = None,
+        **kwargs,
+    ):
+        super().__init__(*args, **kwargs)
+        self.raw_value = raw_value if raw_value is not None else dict(self)
+
+
+ParameterDataTypes = BinaryParameter | BoolParameter | FloatParameter | IntParameter | StrParameter | AggregateParameter
 
 
 class SpacePacket(dict):
@@ -292,6 +305,35 @@ class SpacePacket(dict):
         self.binary_data = binary_data
         self._parsing_pos = 0
         super().__init__(*args, **kwargs)
+
+    @staticmethod
+    def _alternate_aggregate_member_path(key):
+        """Return the alternate aggregate member reference syntax for a key.
+
+        XTCE examples commonly use either `param.member` or `param/member`.
+        """
+        if not isinstance(key, str):
+            return None
+        if "/" in key:
+            return key.replace("/", ".")
+        if "." in key:
+            return key.replace(".", "/")
+        return None
+
+    def __contains__(self, key) -> bool:
+        if super().__contains__(key):
+            return True
+        alternate_key = self._alternate_aggregate_member_path(key)
+        return alternate_key is not None and super().__contains__(alternate_key)
+
+    def __getitem__(self, key):
+        try:
+            return super().__getitem__(key)
+        except KeyError as err:
+            alternate_key = self._alternate_aggregate_member_path(key)
+            if alternate_key is not None and super().__contains__(alternate_key):
+                return super().__getitem__(alternate_key)
+            raise err
 
     @property
     def header(self) -> dict:

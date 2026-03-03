@@ -32,6 +32,7 @@ TAG_NAME_TO_PARAMETER_TYPE_OBJECT: dict[str, type[parameter_types.ParameterType]
     "IntegerParameterType": parameter_types.IntegerParameterType,
     "FloatParameterType": parameter_types.FloatParameterType,
     "EnumeratedParameterType": parameter_types.EnumeratedParameterType,
+    "AggregateParameterType": parameter_types.AggregateParameterType,
     "BinaryParameterType": parameter_types.BinaryParameterType,
     "BooleanParameterType": parameter_types.BooleanParameterType,
     "AbsoluteTimeParameterType": parameter_types.AbsoluteTimeParameterType,
@@ -346,6 +347,7 @@ class XtcePacketDefinition(common.AttrComparable):
         : dict[str, parameters.ParameterType]
         """
         parameter_type_dict = {}
+        pending_aggregate_parameter_type_elements = []
         parameter_type_set_element = tree.getroot().find("TelemetryMetaData/ParameterTypeSet")
         for parameter_type_element in parameter_type_set_element.iterfind("*"):
             try:
@@ -353,10 +355,7 @@ class XtcePacketDefinition(common.AttrComparable):
                     ElementTree.QName(parameter_type_element).localname
                 ]
             except KeyError as e:
-                if (
-                    "ArrayParameterType" in parameter_type_element.tag
-                    or "AggregateParameterType" in parameter_type_element.tag
-                ):
+                if "ArrayParameterType" in parameter_type_element.tag:
                     raise NotImplementedError(
                         f"Unsupported parameter type {parameter_type_element.tag}. "
                         "Supporting this parameter type is in the roadmap but has "
@@ -369,6 +368,10 @@ class XtcePacketDefinition(common.AttrComparable):
                     "reference to the XTCE element description for the "
                     "parameter type element."
                 ) from e
+            if parameter_type_class is parameter_types.AggregateParameterType:
+                pending_aggregate_parameter_type_elements.append(parameter_type_element)
+                continue
+
             parameter_type_object = parameter_type_class.from_xml(parameter_type_element)
             if parameter_type_object.name in parameter_type_dict:
                 raise ValueError(
@@ -376,6 +379,47 @@ class XtcePacketDefinition(common.AttrComparable):
                     f"Parameter types names are expected to be unique"
                 )
             parameter_type_dict[parameter_type_object.name] = parameter_type_object  # Add to cache
+
+        # Parse aggregates after primitive types so member references can resolve cleanly.
+        # This also supports aggregates that reference other aggregates.
+        while pending_aggregate_parameter_type_elements:
+            unresolved_aggregate_parameter_type_elements = []
+            for parameter_type_element in pending_aggregate_parameter_type_elements:
+                try:
+                    parameter_type_object = parameter_types.AggregateParameterType.from_xml(
+                        parameter_type_element, parameter_type_lookup=parameter_type_dict
+                    )
+                except KeyError:
+                    unresolved_aggregate_parameter_type_elements.append(parameter_type_element)
+                    continue
+
+                if parameter_type_object.name in parameter_type_dict:
+                    raise ValueError(
+                        f"Found duplicate parameter type {parameter_type_object.name}. "
+                        f"Parameter types names are expected to be unique"
+                    )
+                parameter_type_dict[parameter_type_object.name] = parameter_type_object  # Add to cache
+
+            if len(unresolved_aggregate_parameter_type_elements) == len(pending_aggregate_parameter_type_elements):
+                unresolved_references = []
+                for aggregate_element in unresolved_aggregate_parameter_type_elements:
+                    aggregate_name = aggregate_element.attrib.get("name", "<missing name>")
+                    member_list_element = aggregate_element.find("MemberList")
+                    if member_list_element is None:
+                        unresolved_references.append(f"{aggregate_name}: ['<missing MemberList>']")
+                        continue
+                    member_type_refs = {
+                        member_element.attrib.get("typeRef", "<missing typeRef>")
+                        for member_element in member_list_element.iterfind("Member")
+                    }
+                    missing_type_refs = sorted(tref for tref in member_type_refs if tref not in parameter_type_dict)
+                    unresolved_references.append(f"{aggregate_name}: {missing_type_refs}")
+                raise InvalidParameterTypeError(
+                    "Unable to resolve AggregateParameterType member type references. "
+                    f"Unresolved references: {', '.join(unresolved_references)}."
+                )
+
+            pending_aggregate_parameter_type_elements = unresolved_aggregate_parameter_type_elements
 
         return parameter_type_dict
 
@@ -433,6 +477,18 @@ class XtcePacketDefinition(common.AttrComparable):
 
         _root_container_name: str = root_container_name or self.root_container_name
         current_container: containers.SequenceContainer = self.containers[_root_container_name]
+
+        # If parsing starts from a container that inherits from one or more base containers,
+        # parse the base chain first so packet offsets match the inherited entry order.
+        base_chain: list[containers.SequenceContainer] = []
+        base_container_name = current_container.base_container_name
+        while base_container_name:
+            base_container = self.containers[base_container_name]
+            base_chain.append(base_container)
+            base_container_name = base_container.base_container_name
+        for base_container in reversed(base_chain):
+            base_container.parse(packet)
+
         while True:
             current_container.parse(packet)
 
@@ -448,10 +504,16 @@ class XtcePacketDefinition(common.AttrComparable):
 
             if len(valid_inheritors) == 0:
                 if current_container.abstract:
+                    apid = (
+                        packet.get("PKT_APID")
+                        or packet.get("ccsds_packet_id/apid")
+                        or packet.get("ccsds_packet_id.apid")
+                        or "unknown"
+                    )
                     raise UnrecognizedPacketTypeError(
                         f"Detected an abstract container with no valid inheritors by restriction criteria. "
                         f"This might mean this packet type is not accounted for in the provided packet definition. "
-                        f"APID={packet['PKT_APID']}.",
+                        f"APID={apid}.",
                         partial_data=packet,
                     )
                 break

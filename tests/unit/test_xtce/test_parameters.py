@@ -85,6 +85,145 @@ def test_unsupported_parameter_type_error(test_data_dir):
         definitions.XtcePacketDefinition.from_xtce(x)
 
 
+def test_aggregate_parameter_type_parsing():
+    """Test aggregate parameter type parsing and packet dot-syntax expansion."""
+    test_xtce_document = f"""<?xml version='1.0' encoding='UTF-8'?>
+<xtce:SpaceSystem xmlns:xtce="{XTCE_1_2_XMLNS}" name="Space Packet Parser"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://www.omg.org/spec/XTCE/20180204/SpaceSystem.xsd">
+    <xtce:Header date="2024-03-05T13:36:00MST" version="1.0" author="George Sfoungaris"/>
+    <xtce:TelemetryMetaData>
+        <xtce:ParameterTypeSet>
+            <xtce:AggregateParameterType name="TEST_AGG_Type">
+                <xtce:MemberList>
+                    <xtce:Member name="COUNT" typeRef="UINT8_Type"/>
+                    <xtce:Member name="FLAGS" typeRef="FLAGS_Type"/>
+                </xtce:MemberList>
+            </xtce:AggregateParameterType>
+            <xtce:IntegerParameterType name="UINT8_Type" signed="false">
+                <xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+            </xtce:IntegerParameterType>
+            <xtce:AggregateParameterType name="FLAGS_Type">
+                <xtce:MemberList>
+                    <xtce:Member name="A" typeRef="BIT1_Type"/>
+                    <xtce:Member name="B" typeRef="BIT1_Type"/>
+                </xtce:MemberList>
+            </xtce:AggregateParameterType>
+            <xtce:IntegerParameterType name="BIT1_Type" signed="false">
+                <xtce:IntegerDataEncoding sizeInBits="1" encoding="unsigned"/>
+            </xtce:IntegerParameterType>
+            <xtce:IntegerParameterType name="PAD6_Type" signed="false">
+                <xtce:IntegerDataEncoding sizeInBits="6" encoding="unsigned"/>
+            </xtce:IntegerParameterType>
+        </xtce:ParameterTypeSet>
+        <xtce:ParameterSet>
+            <xtce:Parameter name="AGG" parameterTypeRef="TEST_AGG_Type"/>
+            <xtce:Parameter name="PAD" parameterTypeRef="PAD6_Type"/>
+        </xtce:ParameterSet>
+        <xtce:ContainerSet>
+            <xtce:SequenceContainer name="TEST_CONTAINER" shortDescription="Test container">
+                <xtce:EntryList>
+                    <xtce:ParameterRefEntry parameterRef="AGG"/>
+                    <xtce:ParameterRefEntry parameterRef="PAD"/>
+                </xtce:EntryList>
+            </xtce:SequenceContainer>
+        </xtce:ContainerSet>
+    </xtce:TelemetryMetaData>
+</xtce:SpaceSystem>
+"""
+    x = io.TextIOWrapper(io.BytesIO(test_xtce_document.encode("UTF-8")))
+    definition = definitions.XtcePacketDefinition.from_xtce(x)
+
+    packet = definition.parse_bytes(b"\x2a\xc0", root_container_name="TEST_CONTAINER")
+
+    assert isinstance(packet["AGG"], common.AggregateParameter)
+    assert packet["AGG"]["COUNT"] == 42
+    assert packet["AGG"]["FLAGS"]["A"] == 1
+    assert packet["AGG"]["FLAGS"]["B"] == 1
+    assert packet["AGG.COUNT"] == 42
+    assert packet["AGG.FLAGS.A"] == 1
+    assert packet["AGG.FLAGS.B"] == 1
+    assert packet["AGG/COUNT"] == 42
+    assert packet["AGG/FLAGS/A"] == 1
+    assert packet["AGG/FLAGS/B"] == 1
+    assert "AGG/FLAGS/B" in packet
+    assert packet["PAD"] == 0
+    assert packet["AGG"].raw_value == {"COUNT": 42, "FLAGS": {"A": 1, "B": 1}}
+
+
+def test_aggregate_parameter_type_missing_member_type_ref():
+    """Test reporting for aggregates that reference missing member types."""
+    test_xtce_document = f"""<?xml version='1.0' encoding='UTF-8'?>
+<xtce:SpaceSystem xmlns:xtce="{XTCE_1_2_XMLNS}" name="Space Packet Parser"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://www.omg.org/spec/XTCE/20180204/SpaceSystem.xsd">
+    <xtce:Header date="2024-03-05T13:36:00MST" version="1.0" author="George Sfoungaris"/>
+    <xtce:TelemetryMetaData>
+        <xtce:ParameterTypeSet>
+            <xtce:AggregateParameterType name="TEST_AGG_Type">
+                <xtce:MemberList>
+                    <xtce:Member name="MISSING" typeRef="UNKNOWN_Type"/>
+                </xtce:MemberList>
+            </xtce:AggregateParameterType>
+        </xtce:ParameterTypeSet>
+        <xtce:ParameterSet>
+            <xtce:Parameter name="AGG" parameterTypeRef="TEST_AGG_Type"/>
+        </xtce:ParameterSet>
+        <xtce:ContainerSet>
+            <xtce:SequenceContainer name="TEST_CONTAINER" shortDescription="Test container">
+                <xtce:EntryList>
+                    <xtce:ParameterRefEntry parameterRef="AGG"/>
+                </xtce:EntryList>
+            </xtce:SequenceContainer>
+        </xtce:ContainerSet>
+    </xtce:TelemetryMetaData>
+</xtce:SpaceSystem>
+"""
+    x = io.TextIOWrapper(io.BytesIO(test_xtce_document.encode("UTF-8")))
+    with pytest.raises(definitions.InvalidParameterTypeError, match="UNKNOWN_Type"):
+        definitions.XtcePacketDefinition.from_xtce(x)
+
+
+def test_parse_bytes_from_child_root_includes_base_container_entries():
+    """Test that parsing from a child root also parses inherited base container entries."""
+    test_xtce_document = f"""<?xml version='1.0' encoding='UTF-8'?>
+<xtce:SpaceSystem xmlns:xtce="{XTCE_1_2_XMLNS}" name="Space Packet Parser"
+                  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                  xsi:schemaLocation="http://www.omg.org/spec/XTCE/20180204/SpaceSystem.xsd">
+    <xtce:Header date="2024-03-05T13:36:00MST" version="1.0" author="George Sfoungaris"/>
+    <xtce:TelemetryMetaData>
+        <xtce:ParameterTypeSet>
+            <xtce:IntegerParameterType name="UINT8_Type" signed="false">
+                <xtce:IntegerDataEncoding sizeInBits="8" encoding="unsigned"/>
+            </xtce:IntegerParameterType>
+        </xtce:ParameterTypeSet>
+        <xtce:ParameterSet>
+            <xtce:Parameter name="A" parameterTypeRef="UINT8_Type"/>
+            <xtce:Parameter name="B" parameterTypeRef="UINT8_Type"/>
+        </xtce:ParameterSet>
+        <xtce:ContainerSet>
+            <xtce:SequenceContainer name="BASE">
+                <xtce:EntryList>
+                    <xtce:ParameterRefEntry parameterRef="A"/>
+                </xtce:EntryList>
+            </xtce:SequenceContainer>
+            <xtce:SequenceContainer name="CHILD">
+                <xtce:EntryList>
+                    <xtce:ParameterRefEntry parameterRef="B"/>
+                </xtce:EntryList>
+                <xtce:BaseContainer containerRef="BASE"/>
+            </xtce:SequenceContainer>
+        </xtce:ContainerSet>
+    </xtce:TelemetryMetaData>
+</xtce:SpaceSystem>
+"""
+    definition = definitions.XtcePacketDefinition.from_xtce(io.BytesIO(test_xtce_document.encode("UTF-8")))
+    packet = definition.parse_bytes(b"\x01\x02", root_container_name="CHILD")
+
+    assert packet["A"] == 1
+    assert packet["B"] == 2
+
+
 @pytest.mark.parametrize(
     ("parameter_type", "binary_data", "current_pos", "expected_raw", "expected_derived"),
     [
@@ -755,6 +894,30 @@ def test_binary_parameter_parsing(parameter_type, binary_data, expected):
             7,
             42.0,
             True,
+        ),
+        (
+            space_packet_parser.xtce.parameter_types.BooleanParameterType(
+                "TEST_BOOL",
+                encodings.IntegerDataEncoding(size_in_bits=1, encoding="unsigned"),
+                zero_string_value="tm",
+                one_string_value="tc",
+            ),
+            0b00000000.to_bytes(length=1, byteorder="big"),
+            0,
+            0,
+            "tm",
+        ),
+        (
+            space_packet_parser.xtce.parameter_types.BooleanParameterType(
+                "TEST_BOOL",
+                encodings.IntegerDataEncoding(size_in_bits=1, encoding="unsigned"),
+                zero_string_value="tm",
+                one_string_value="tc",
+            ),
+            0b10000000.to_bytes(length=1, byteorder="big"),
+            0,
+            1,
+            "tc",
         ),
     ],
 )

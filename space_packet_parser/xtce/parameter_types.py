@@ -14,7 +14,7 @@ from space_packet_parser.xtce import calibrators, encodings
 class ParameterType(common.AttrComparable, common.XmlObject, metaclass=ABCMeta):
     """Abstract base class for XTCE parameter types"""
 
-    def __init__(self, name: str, encoding: encodings.DataEncoding, unit: str | None = None):
+    def __init__(self, name: str, encoding: encodings.DataEncoding | None = None, unit: str | None = None):
         """Constructor
 
         Parameters
@@ -29,8 +29,6 @@ class ParameterType(common.AttrComparable, common.XmlObject, metaclass=ABCMeta):
         if name is None:
             raise ValueError("Parameter Type name attribute is required.")
         self.name = name
-        if encoding is None:
-            raise ValueError("Parameter Type encoding attribute is required.")
         self.encoding = encoding
         self.unit = unit
 
@@ -95,6 +93,11 @@ class ParameterType(common.AttrComparable, common.XmlObject, metaclass=ABCMeta):
 
         if self.unit:
             param_type_element.append(elmaker.UnitSet(elmaker.Unit(self.unit)))
+
+        if self.encoding is None:
+            raise ValueError(
+                f"{self.__class__.__name__} requires a custom to_xml implementation because it has no DataEncoding."
+            )
 
         param_type_element.append(self.encoding.to_xml(elmaker=elmaker))
         return param_type_element
@@ -173,6 +176,8 @@ class ParameterType(common.AttrComparable, common.XmlObject, metaclass=ABCMeta):
         parsed_value : common.ParameterDataTypes
             Resulting parsed parameter value
         """
+        if self.encoding is None:
+            raise ValueError(f"Parameter type {self.name} does not define a DataEncoding for direct value parsing.")
         return self.encoding.parse_value(packet)
 
 
@@ -373,6 +378,95 @@ class EnumeratedParameterType(ParameterType):
         return common.StrParameter(label, raw_enum_value)
 
 
+class AggregateParameterType(ParameterType):
+    """<xtce:AggregateParameterType>"""
+
+    def __init__(self, name: str, members: dict[str, ParameterType]):
+        """Constructor
+
+        Parameters
+        ----------
+        name : str
+            Parameter type name.
+        members : dict[str, ParameterType]
+            Ordered mapping of member name to member type.
+        """
+        if not members:
+            raise ValueError("AggregateParameterType must have at least one member.")
+        super().__init__(name=name, encoding=None, unit=None)
+        self.members = members
+
+    @classmethod
+    def from_xml(
+        cls,
+        element: ElementTree.Element,
+        *,
+        tree: ElementTree.Element | None = None,
+        parameter_lookup: dict[str, any] | None = None,
+        parameter_type_lookup: dict[str, ParameterType] | None = None,
+        container_lookup: dict[str, any] | None = None,
+    ) -> "AggregateParameterType":
+        """Create an AggregateParameterType from an <xtce:AggregateParameterType> XML element."""
+        del tree, parameter_lookup, container_lookup  # unused
+
+        if parameter_type_lookup is None:
+            raise ValueError("parameter_type_lookup is required to parse AggregateParameterType members.")
+
+        try:
+            name = element.attrib["name"]
+        except KeyError as e:
+            raise ValueError(
+                "Parameter Type name attribute is required for AggregateParameterType "
+                f"element: {element.tag}, {element.attrib}"
+            ) from e
+
+        member_list_element = element.find("MemberList")
+        if member_list_element is None:
+            raise ValueError(f"AggregateParameterType {name} must contain a MemberList.")
+
+        members: dict[str, ParameterType] = {}
+        for member_element in member_list_element.iterfind("Member"):
+            try:
+                member_name = member_element.attrib["name"]
+            except KeyError as e:
+                raise ValueError(f"Detected AggregateParameterType {name} member with no name attribute.") from e
+            if member_name in members:
+                raise ValueError(f"AggregateParameterType {name} contains duplicate member name {member_name}.")
+            try:
+                member_type_ref = member_element.attrib["typeRef"]
+            except KeyError as e:
+                raise ValueError(
+                    f"Detected AggregateParameterType {name} member {member_name} with no typeRef attribute."
+                ) from e
+            members[member_name] = parameter_type_lookup[member_type_ref]
+
+        return cls(name=name, members=members)
+
+    def to_xml(self, *, elmaker: ElementMaker) -> ElementTree.Element:
+        """Create an AggregateParameterType XML element."""
+        element = elmaker.AggregateParameterType(name=self.name)
+        element.append(
+            elmaker.MemberList(
+                *(
+                    elmaker.Member(name=member_name, typeRef=member_type.name)
+                    for member_name, member_type in self.members.items()
+                )
+            )
+        )
+        return element
+
+    def parse_value(self, packet: spp.SpacePacket) -> common.AggregateParameter:
+        """Parse all members in sequence and return an AggregateParameter."""
+        parsed_members: dict[str, common.ParameterDataTypes] = {}
+        raw_members: dict[str, common.BuiltinDataTypes | dict] = {}
+        for member_name, member_type in self.members.items():
+            parsed_member = member_type.parse_value(packet)
+            parsed_members[member_name] = parsed_member
+            raw_members[member_name] = parsed_member.raw_value
+            # TODO: Add context-aware member references for dynamic encodings within aggregates (e.g. P.member).
+        return common.AggregateParameter(parsed_members, raw_value=raw_members)
+
+
 class BinaryParameterType(ParameterType):
     """<xtce:BinaryParameterType>"""
 
@@ -397,7 +491,15 @@ class BinaryParameterType(ParameterType):
 class BooleanParameterType(ParameterType):
     """<xtce:BooleanParameterType>"""
 
-    def __init__(self, name: str, encoding: encodings.DataEncoding, unit: str | None = None):
+    def __init__(
+        self,
+        name: str,
+        encoding: encodings.DataEncoding,
+        unit: str | None = None,
+        *,
+        zero_string_value: str | None = None,
+        one_string_value: str | None = None,
+    ):
         """Constructor that just issues a warning if the encoding is String or Binary"""
         if isinstance(encoding, (encodings.BinaryDataEncoding, encodings.StringDataEncoding)):
             warnings.warn(
@@ -406,6 +508,47 @@ class BooleanParameterType(ParameterType):
                 f'encoded booleans is not specified in XTCE. e.g. is the string "0" truthy?'
             )
         super().__init__(name, encoding, unit)
+        self.zero_string_value = zero_string_value
+        self.one_string_value = one_string_value
+
+    @classmethod
+    def from_xml(
+        cls,
+        element: ElementTree.Element,
+        *,
+        tree: ElementTree.Element | None = None,
+        parameter_lookup: dict[str, any] | None = None,
+        parameter_type_lookup: dict[str, any] | None = None,
+        container_lookup: dict[str, any] | None = None,
+    ) -> "BooleanParameterType":
+        """Create a BooleanParameterType from an <xtce:BooleanParameterType> XML element."""
+        del tree, parameter_lookup, parameter_type_lookup, container_lookup  # unused
+        name = element.attrib["name"]
+        unit = cls.get_units(element)
+        encoding = cls.get_data_encoding(element)
+        zero_string_value = element.attrib.get("zeroStringValue")
+        one_string_value = element.attrib.get("oneStringValue")
+        return cls(
+            name=name,
+            encoding=encoding,
+            unit=unit,
+            zero_string_value=zero_string_value,
+            one_string_value=one_string_value,
+        )
+
+    def to_xml(self, *, elmaker: ElementMaker) -> ElementTree.Element:
+        """Create a BooleanParameterType XML element."""
+        attrib = {"name": self.name}
+        if self.zero_string_value is not None:
+            attrib["zeroStringValue"] = self.zero_string_value
+        if self.one_string_value is not None:
+            attrib["oneStringValue"] = self.one_string_value
+
+        param_type_element = elmaker.BooleanParameterType(**attrib)
+        if self.unit:
+            param_type_element.append(elmaker.UnitSet(elmaker.Unit(self.unit)))
+        param_type_element.append(self.encoding.to_xml(elmaker=elmaker))
+        return param_type_element
 
     def parse_value(self, packet: spp.SpacePacket):
         """Using the parameter type definition and associated data encoding, parse a value from a bit stream starting
@@ -419,8 +562,9 @@ class BooleanParameterType(ParameterType):
 
         Returns
         -------
-        derived_value : BoolParameter
-            Resulting boolean representation of the encoded raw value
+        derived_value : BoolParameter | StrParameter
+            Boolean representation of the encoded raw value, or a mapped label string when
+            `zeroStringValue`/`oneStringValue` are specified.
         """
         # NOTE: The XTCE spec states that Booleans are "a restricted form of
         # enumeration." Enumerated parameters are only permitted to perform lookups based on raw encoded values
@@ -431,7 +575,10 @@ class BooleanParameterType(ParameterType):
         # binary encoded or string encoded data should be truthy/falsy.
         # This implementation defaults to Python's interpretation of True/False for the (raw) parsed value,
         # so non-empty byte strings (the representation for binary and string encoded data) will always be True.
-        return common.BoolParameter(bool(parsed_value), parsed_value)
+        bool_value = bool(parsed_value)
+        if self.zero_string_value is not None and self.one_string_value is not None:
+            return common.StrParameter(self.one_string_value if bool_value else self.zero_string_value, parsed_value)
+        return common.BoolParameter(bool_value, parsed_value)
 
 
 class TimeParameterType(ParameterType, metaclass=ABCMeta):

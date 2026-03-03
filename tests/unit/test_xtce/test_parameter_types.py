@@ -574,6 +574,23 @@ def test_binary_parameter_type(elmaker, xtce_parser, xml_string: str, expectatio
         ),
         (
             f"""
+<xtce:BooleanParameterType xmlns:xtce="{XTCE_1_2_XMLNS}" name="TEST_PARAM_Type" zeroStringValue="tm" oneStringValue="tc">
+    <xtce:UnitSet>
+        <xtce:Unit>m/s</xtce:Unit>
+    </xtce:UnitSet>
+    <xtce:IntegerDataEncoding encoding="unsigned" sizeInBits="1"/>
+</xtce:BooleanParameterType>
+""",
+            parameter_types.BooleanParameterType(
+                name="TEST_PARAM_Type",
+                unit="m/s",
+                encoding=encodings.IntegerDataEncoding(size_in_bits=1, encoding="unsigned"),
+                zero_string_value="tm",
+                one_string_value="tc",
+            ),
+        ),
+        (
+            f"""
 <xtce:BooleanParameterType xmlns:xtce="{XTCE_1_2_XMLNS}" name="TEST_PARAM_Type">
     <xtce:UnitSet>
         <xtce:Unit>m/s</xtce:Unit>
